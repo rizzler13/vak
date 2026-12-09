@@ -1,4 +1,168 @@
-## Project Vāk
-lets grok the sentient
+# Vāk
 
+A voice-first commitment agent. You talk through your day, Vāk pulls out the
+things you actually committed to, reads them back for confirmation, and turns
+them into a plan that fits the time you have. It follows up with nudges and
+an evening close-out, and when something slips it tries to work out why.
 
+It supports English and Hindi, including code-mixed speech. Kannada works but
+is in beta (see [Languages](#languages)).
+
+## How it works
+
+```
+voice ──► STT ──► extraction (LLM) ──► read-back & confirm
+                                            │
+                                            ▼
+        close-out ◄── nudges ◄── calendar ◄── capacity plan
+```
+
+One rule runs through the whole design: **the LLM handles language and
+judgment, and code handles time math, scheduling and state.** The model
+returns schema-validated JSON (what you said, what kind of commitment it is,
+what's missing). Plain Python does the rest: resolving "tomorrow 7pm", sizing
+the day, placing blocks, moving commitments between states.
+
+- **Extraction**: commitments are parsed into a Pydantic schema. If
+  validation fails it retries once, then asks you a clarifying question.
+- **Temporal resolution**: deterministic, including Hindi "kal"
+  (yesterday/tomorrow), which is resolved from verb tense.
+- **Planning**: daily capacity is `min(available × 0.6, your p50 × 1.2)`.
+  Tasks over 50 minutes get split, and anything that doesn't fit is cut
+  from the bottom of the list. Every plan has one marked "minimum win".
+- **State machine**: `PROPOSED → CONFIRMED → SHARPENED → SCHEDULED →
+  IN_WINDOW → DONE / MISSED → DIAGNOSED`. Every transition is logged.
+  A commitment deferred 3 times has to be shrunk or dropped.
+- **Close-out**: missed tasks are classified into one of eight causes
+  (`too_big`, `overplanned`, `forgot`, `low_energy`, …), each with a
+  matching intervention.
+- **Nudges**: delivered via Telegram, with quiet hours, a daily cap,
+  and a backoff after two ignored nudges.
+- **Profile**: built passively from what you actually do, with no
+  questionnaires. Until there are 5 closed sessions, reports show a
+  calibrating state instead of made-up numbers.
+- **Safety**: crisis language (EN/HI/KN) suspends coaching and nudges for
+  24 hours and points to Tele-MANAS (14416).
+
+The longer reasoning behind these choices is in [DECISIONS.md](DECISIONS.md).
+
+## Stack
+
+| | |
+|---|---|
+| Backend | Python, FastAPI, WebSockets, SQLite |
+| STT | Deepgram Nova-2, or local `mlx-whisper` on Apple Silicon |
+| LLM | Groq, with fallback to Cerebras and then OpenRouter |
+| TTS | Kokoro (local, default), Cartesia, Edge-TTS for Indic voices |
+| Frontend | Vanilla HTML/JS, Tailwind, Web Audio API |
+| Auth | Firebase (Google + email) |
+| Integrations | Google Calendar, Telegram, Notion |
+| Hosting | EC2 + S3 + CloudFront |
+
+The stack is picked so everything can run on free tiers.
+
+## Getting started
+
+Requires Python 3.10+.
+
+```bash
+git clone https://github.com/rizzler13/vak.git
+cd vak
+
+python -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+
+cp backend/.env.example .env   # the app reads .env from the repo root
+```
+
+Fill in at least one LLM key (`GROQ_API_KEY` is the default) and
+`DEEPGRAM_API_KEY`. To skip Deepgram on a Mac, set `USE_LOCAL_STT=true`.
+Everything else is optional:
+
+- No AWS credentials: sessions are stored under `backend/data/`.
+- No Google credentials: the calendar falls back to a local store.
+- No Telegram token: nudges are not sent.
+
+The full list of settings is in [`backend/app/config.py`](backend/app/config.py).
+
+Then run:
+
+```bash
+cd backend
+python run.py
+```
+
+Open http://localhost:8000. On localhost you can sign in as a guest without
+setting up Firebase.
+
+The first run downloads the Kokoro TTS model (~80 MB) to `~/.cache/vak/`.
+
+## Tests and evals
+
+```bash
+pip install pytest
+pytest tests
+```
+
+The tests cover the state machine, temporal resolver, scheduler properties,
+close-out, the Telegram end-to-end flow, the profiler and the safety path.
+None of them call external APIs.
+
+There are two eval scripts, and both need API keys:
+
+```bash
+python evals/run_eval.py        # extraction against 35 labelled transcripts
+python evals/benchmark_stt.py   # Deepgram vs Whisper across languages
+```
+
+## Languages
+
+English and Hindi are the primary languages. Kannada is **beta**: in
+benchmarks, Deepgram returned nothing for Kannada script and mangled
+code-mixed Kannada ("Naale ten am ge…" → "Nile ten and Jay…"). Because of
+this, Kannada input always shows the transcript for confirmation before
+anything is committed. Full results are in
+[evals/BENCHMARK.md](evals/BENCHMARK.md).
+
+## Deployment
+
+The scripts in `deploy/` provision an EC2 instance running the backend under
+systemd, plus an S3 bucket and CloudFront for the frontend.
+
+```bash
+./deploy/provision_aws.sh
+./deploy/deploy_frontend.sh <bucket> <distribution-id>
+```
+
+`deploy_frontend.sh` first builds `dist_web/` with
+`deploy/build_frontend.py`, which strips the localhost guest login out of
+the production bundle.
+
+## Privacy
+
+- Audio is processed in memory and not kept.
+- Transcripts and commitments are stored per user.
+- `GET /user/export` returns all of your data.
+- `DELETE /user/data` wipes it.
+
+Third-party processors (Deepgram, Groq, etc.) are listed in the app's
+Privacy view.
+
+## Project layout
+
+```
+backend/app/
+  llm/            extraction, temporal resolution, confirm loop, close-out, LLM router
+  planner/        capacity model, scheduler, task sharpening
+  storage/        SQLite commitment store, state machine, S3 sessions
+  providers/      Google Calendar, Telegram, Notion
+  notifications/  nudge engine, Telegram flow
+  analytics/      profiler, weekly report, metrics
+  safety/         crisis detection
+  voice/          STT, TTS, realtime pipeline
+web_test/         frontend
+evals/            extraction eval set, STT benchmark
+tests/            unit, property and end-to-end tests
+deploy/           AWS provisioning and frontend build
+```
