@@ -1085,6 +1085,6 @@ class NoCacheStaticFiles(StaticFiles):
 
 
 # ── Serve web test client ──
-_web_test_dir = Path(__file__).resolve().parent.parent.parent / "web_test"
+_web_test_dir = Path(__file__).resolve().parent.parent.parent / settings.web_dir
 if _web_test_dir.exists():
     app.mount("/test", NoCacheStaticFiles(directory=str(_web_test_dir), html=True), name="web_test")

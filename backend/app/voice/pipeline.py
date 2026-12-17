@@ -19,7 +19,7 @@ from app.llm.prompts import build_messages, get_opening_prompt
 from app.llm.agent_tools import AgentActionExtractor
 from app.voice.stt import STTEngine
 from app.voice.tts import TTSEngine
-from app.storage.s3 import S3HistoryStore
+from app.storage.history_store import HistoryStore
 
 logger = logging.getLogger("vak.pipeline")
 
@@ -119,7 +119,7 @@ class VoicePipeline:
         self._llm = llm_client
         self._agent = AgentActionExtractor(llm_router=self._llm)
         self._sessions: dict[str, SessionState] = {}
-        self._storage = S3HistoryStore()
+        self._storage = HistoryStore()
 
     async def get_or_load_session(self, session_id: str, user_id: str | None = None) -> SessionState:
         """Get the session from memory, or load it from storage if not in memory."""
@@ -172,7 +172,7 @@ class VoicePipeline:
     async def _update_insights_background(
         self, user_id: str, history: list[dict], session: SessionState, on_meta=None
     ):
-        """Asynchronously analyze conversation, generate new insights, and save to S3."""
+        """Asynchronously analyze conversation, generate new insights, and save them."""
         try:
             new_insights = await self._llm.generate_insights(history, session.insights)
             if new_insights:
@@ -208,15 +208,20 @@ class VoicePipeline:
 
                 # Automatically persist planned schedule blocks into CommitmentStore
                 if user_id:
-                    self._sync_plan_to_commitments(user_id, plan, session_id, session=session)
+                    self._sync_plan_to_commitments(user_id, plan, session_id, session=session, user_text=user_text)
         except Exception as e:
             logger.error(f"Failed to update action plan in background: {e}", exc_info=True)
 
-    def _sync_plan_to_commitments(self, user_id: str, plan: dict, session_id: str, session: SessionState | None = None):
+    def _sync_plan_to_commitments(
+        self, user_id: str, plan: dict, session_id: str, session: SessionState | None = None, user_text: str = ""
+    ):
         """Sync tasks from an extracted action plan into the user's active commitment store, calendar, and Notion."""
         try:
             import re
             from datetime import datetime, date, timedelta, time as dt_time
+            from zoneinfo import ZoneInfo
+            from app.config import settings
+            from app.llm.temporal import resolve_due_date
             from app.storage.commitment_store import get_commitment_store
             from app.models.commitment import Commitment
 
@@ -228,7 +233,11 @@ class VoicePipeline:
             existing = store.get_active_commitments(user_id)
             existing_texts = {c.text_en.lower().strip() for c in existing}
 
-            today = date.today()
+            # Day comes from what the user said ("tomorrow", "naale", "kal"), in their timezone
+            tz = ZoneInfo(settings.user_timezone)
+            now = datetime.now(tz)
+            day_iso, _ = resolve_due_date(user_text, user_text, now)
+            today = datetime.fromisoformat(day_iso).date() if day_iso else now.date()
 
             DISALLOWED_PREFIXES = (
                 "instruct", "provide", "generate", "identify", "await", "acknowledge",
@@ -264,12 +273,15 @@ class VoicePipeline:
 
                     try:
                         sh, sm = int(start_h), int(start_m)
-                        start_dt = datetime.combine(today, dt_time(sh, sm))
+                        start_dt = datetime.combine(today, dt_time(sh, sm), tzinfo=tz)
+                        if start_dt < now:
+                            # A block that already passed today means the next occurrence
+                            start_dt += timedelta(days=1)
                         due_at = start_dt.isoformat()
 
                         if end_h and end_m:
                             eh, em = int(end_h), int(end_m)
-                            end_dt = datetime.combine(today, dt_time(eh, em))
+                            end_dt = datetime.combine(start_dt.date(), dt_time(eh, em), tzinfo=tz)
                             diff = (end_dt - start_dt).total_seconds() / 60
                             if diff > 0:
                                 effort_min = int(diff)

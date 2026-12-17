@@ -223,3 +223,14 @@ This document records architectural decisions, assumptions, and rationale during
       10. First-Session Cold-Start User (3-question intake & minimum win)
     - Full test suite: 52/52 unit and property tests passing across all milestones (M0–M6).
 
+
+---
+
+## 014. Free Hosting: Hugging Face Spaces + Turso (replaces AWS)
+
+- **Context**: The AWS free trial ran out and the budget is strictly zero; Oracle Cloud rejected the card. Needs: long-lived WebSockets, persistent data, ~1GB RAM for Kokoro, always-on webhooks.
+- **Decision**:
+  - **Compute**: Hugging Face Docker Space (free CPU, 16GB RAM, no card). One container serves the API, `/ws/voice` and the production frontend at `<user>-<space>.hf.space`. Must be public on the free tier; keys live in Space secrets.
+  - **Data**: Turso via a libsql embedded replica (`storage/db.py`). Space disks are wiped on restart, so commitments, sessions, insights and reports all live in one SQLite schema synced to Turso. Local dev without Turso keys uses a plain SQLite file. S3/boto3 removed.
+  - **Timezone**: voice-created tasks resolve "tomorrow"/"naale"/"kal" with `temporal.resolve_due_date` in `USER_TIMEZONE` (default Asia/Kolkata), since the container runs in UTC.
+  - Rejected: Render free (512MB RAM, wipes disk, 15-min sleep), Oracle Always Free (card rejected), HF Storage Buckets for SQLite (network filesystem, unsafe for SQLite locking), "protected" Spaces (paid).

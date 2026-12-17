@@ -49,20 +49,20 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8000",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://d3bxrzk8mr4zou.cloudfront.net",
-        "https://d3f5ad0ivrina5.cloudfront.net",
-        "http://vak-frontend-510490942735.s3-website-us-east-1.amazonaws.com",
     ]
+
+    # Frontend directory served at /test (dist_web = production bundle)
+    web_dir: str = "web_test"
+
+    # Timezone used to resolve "today"/"tomorrow" (server runs in UTC)
+    user_timezone: str = "Asia/Kolkata"
 
     # --- Environment ---
     environment: str = "development"
 
-    # --- AWS S3 ---
-    aws_access_key_id: str = ""
-    aws_secret_access_key: str = ""
-    aws_region: str = "us-east-1"
-    aws_s3_bucket: str = "vak-session-history"
-    aws_s3_prefix: str = "vak/"
+    # --- Database (Turso / libsql). Empty = local SQLite file ---
+    turso_database_url: str = ""
+    turso_auth_token: str = ""
 
     # --- Firebase Client Config (delivered dynamically via API) ---
     firebase_project_id: str = "project-vak"
@@ -102,7 +102,7 @@ class Settings(BaseSettings):
             "telegram": bool(self.telegram_bot_token),
             "google_calendar": bool(self.google_calendar_token_json or self.google_calendar_credentials_json),
             "notion": bool(self.notion_api_key),
-            "aws": bool((self.aws_access_key_id and self.aws_secret_access_key) or (self.environment == "production" and self.aws_s3_bucket)),
+            "turso": bool(self.turso_database_url),
         }
 
 

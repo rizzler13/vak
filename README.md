@@ -50,14 +50,14 @@ The longer reasoning behind these choices is in [DECISIONS.md](DECISIONS.md).
 
 | | |
 |---|---|
-| Backend | Python, FastAPI, WebSockets, SQLite |
+| Backend | Python, FastAPI, WebSockets, SQLite (Turso in production) |
 | STT | Deepgram Nova-2, or local `mlx-whisper` on Apple Silicon |
 | LLM | Groq, with fallback to Cerebras and then OpenRouter |
 | TTS | Kokoro (local, default), Cartesia, Edge-TTS for Indic voices |
 | Frontend | Vanilla HTML/JS, Tailwind, Web Audio API |
 | Auth | Firebase (Google + email) |
 | Integrations | Google Calendar, Telegram, Notion |
-| Hosting | EC2 + S3 + CloudFront |
+| Hosting | Hugging Face Spaces (Docker) + Turso |
 
 The stack is picked so everything can run on free tiers.
 
@@ -80,7 +80,7 @@ Fill in at least one LLM key (`GROQ_API_KEY` is the default) and
 `DEEPGRAM_API_KEY`. To skip Deepgram on a Mac, set `USE_LOCAL_STT=true`.
 Everything else is optional:
 
-- No AWS credentials: sessions are stored under `backend/data/`.
+- No Turso credentials: everything is stored in `backend/data/commitments.db`.
 - No Google credentials: the calendar falls back to a local store.
 - No Telegram token: nudges are not sent.
 
@@ -127,17 +127,32 @@ anything is committed. Full results are in
 
 ## Deployment
 
-The scripts in `deploy/` provision an EC2 instance running the backend under
-systemd, plus an S3 bucket and CloudFront for the frontend.
+Runs free on a Hugging Face Docker Space, with data in Turso (hosted SQLite).
+No card needed for either.
+
+One-time setup:
+
+1. Create a Turso database and put its URL and token in `.env`:
+   ```bash
+   turso db create vak
+   turso db show --url vak          # -> TURSO_DATABASE_URL
+   turso db tokens create vak       # -> TURSO_AUTH_TOKEN
+   ```
+2. `hf auth login` with a write token.
+3. Add `<user>-<space>.hf.space` to Firebase → Authentication → Authorized domains.
+
+Deploy (creates the Space on first run, copies keys from `.env` into Space secrets):
 
 ```bash
-./deploy/provision_aws.sh
-./deploy/deploy_frontend.sh <bucket> <distribution-id>
+./deploy/deploy_hf.sh <hf-user>/vak
+python deploy/test_ws.py https://<hf-user>-vak.hf.space   # voice smoke test
 ```
 
-`deploy_frontend.sh` first builds `dist_web/` with
-`deploy/build_frontend.py`, which strips the localhost guest login out of
-the production bundle.
+The `Dockerfile` builds the production frontend with `deploy/build_frontend.py`,
+which strips the localhost guest login, and serves it from the same container.
+Free Spaces sleep after 48h with no traffic; a cron-job.org ping to `/health`
+keeps it awake. Spaces on the free tier must be public, so the code is visible
+there; API keys live in Space secrets.
 
 ## Privacy
 
@@ -155,7 +170,7 @@ Privacy view.
 backend/app/
   llm/            extraction, temporal resolution, confirm loop, close-out, LLM router
   planner/        capacity model, scheduler, task sharpening
-  storage/        SQLite commitment store, state machine, S3 sessions
+  storage/        SQLite/Turso store: commitments, sessions, state machine
   providers/      Google Calendar, Telegram, Notion
   notifications/  nudge engine, Telegram flow
   analytics/      profiler, weekly report, metrics
@@ -164,5 +179,5 @@ backend/app/
 web_test/         frontend
 evals/            extraction eval set, STT benchmark
 tests/            unit, property and end-to-end tests
-deploy/           AWS provisioning and frontend build
+deploy/           Hugging Face deploy, frontend build, voice smoke test
 ```

@@ -1,15 +1,12 @@
 """
 vāk — Persistent Commitment & Event Store (§4)
 
-Thread-safe SQLite + S3 synced store for commitments, append-only event logs, goals, and user models.
+Thread-safe SQLite/Turso store for commitments, append-only event logs, goals, and user models.
 Provides full transactional safety, querying by state/user, and immutable event auditing.
 """
 
 import json
-import sqlite3
 import logging
-from contextlib import contextmanager
-from pathlib import Path
 from typing import Optional, Any
 from datetime import datetime
 
@@ -21,6 +18,7 @@ from app.models.commitment import (
     Goal,
     UserModel,
 )
+from app.storage.db import Database, get_db
 from app.storage.state_machine import transition_commitment
 
 logger = logging.getLogger("vak.commitment_store")
@@ -30,24 +28,12 @@ class CommitmentStore:
     """ACID-compliant SQLite store with event logging and state machine transitions."""
 
     def __init__(self, db_path: Optional[str] = None):
-        if db_path is None:
-            data_dir = Path(__file__).resolve().parent.parent.parent / "data"
-            data_dir.mkdir(parents=True, exist_ok=True)
-            self.db_path = str(data_dir / "commitments.db")
-        else:
-            self.db_path = db_path
-
+        self.db = get_db() if db_path is None else Database(db_path)
+        self.db_path = self.db.db_path
         self._init_db()
 
-    @contextmanager
     def _connection(self):
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        try:
-            with conn:
-                yield conn
-        finally:
-            conn.close()
+        return self.db.connection()
 
     def _init_db(self):
         with self._connection() as conn:
