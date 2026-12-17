@@ -24,15 +24,14 @@ class STTEngine(ABC):
     """Base class for STT engines."""
 
     @abstractmethod
-    async def transcribe(self, audio_bytes: bytes) -> str:
-        """Transcribe audio bytes to text."""
+    async def transcribe(self, audio_bytes: bytes, language: str | None = None) -> str:
+        """Transcribe audio bytes to text with optional language hint (e.g. 'kn', 'hi', 'en')."""
         ...
 
 
 class DeepgramSTT(STTEngine):
     """
-    Deepgram Nova-2 STT via SDK v7.
-    Uses pre-recorded (file) endpoint for Sprint 1.
+    Deepgram Nova-3 STT with multilingual and native Kannada support.
     """
 
     def __init__(self):
@@ -43,26 +42,63 @@ class DeepgramSTT(STTEngine):
 
         self._client = AsyncDeepgramClient(api_key=settings.deepgram_api_key)
 
-    async def transcribe(self, audio_bytes: bytes) -> str:
+    async def transcribe(self, audio_bytes: bytes, language: str | None = None) -> str:
         t_start = time.perf_counter()
 
-        response = await self._client.listen.v1.media.transcribe_file(
-            request=audio_bytes,
-            model="nova-2",
-            language="en",
-            smart_format=True,
-            punctuate=True,
-        )
+        kwargs = {
+            "request": audio_bytes,
+            "model": "nova-3",
+            "smart_format": True,
+            "punctuate": True,
+        }
 
-        # Extract transcript from response
+        if language:
+            kwargs["language"] = language
+        else:
+            kwargs["detect_language"] = True
+
+        try:
+            response = await self._client.listen.v1.media.transcribe_file(**kwargs)
+        except Exception as e:
+            logger.warning(f"Deepgram Nova-3 transcription failed ({e}), falling back to nova-2: {e}")
+            fallback_kwargs = {
+                "request": audio_bytes,
+                "model": "nova-2",
+                "smart_format": True,
+                "punctuate": True,
+            }
+            if language:
+                fallback_kwargs["language"] = language
+            else:
+                fallback_kwargs["detect_language"] = True
+            response = await self._client.listen.v1.media.transcribe_file(**fallback_kwargs)
+
         transcript_text = ""
         if response and response.results and response.results.channels:
             channel = response.results.channels[0]
             if channel.alternatives:
                 transcript_text = channel.alternatives[0].transcript
 
+        # If detect_language returned empty and no language was forced, retry with 'kn' (Kannada)
+        if not transcript_text.strip() and not language:
+            try:
+                res_kn = await self._client.listen.v1.media.transcribe_file(
+                    request=audio_bytes,
+                    model="nova-3",
+                    language="kn",
+                    smart_format=True,
+                    punctuate=True,
+                )
+                if res_kn and res_kn.results and res_kn.results.channels:
+                    ch_kn = res_kn.results.channels[0]
+                    if ch_kn.alternatives and ch_kn.alternatives[0].transcript.strip():
+                        transcript_text = ch_kn.alternatives[0].transcript
+                        logger.info(f"Deepgram fallback to language='kn' succeeded: '{transcript_text[:80]}'")
+            except Exception as e_kn:
+                logger.debug(f"Deepgram fallback to 'kn' failed: {e_kn}")
+
         elapsed = (time.perf_counter() - t_start) * 1000
-        logger.info(f"Deepgram STT: {elapsed:.0f}ms — '{transcript_text[:80]}'")
+        logger.info(f"Deepgram STT ({language or 'auto'}): {elapsed:.0f}ms — '{transcript_text[:80]}'")
 
         return transcript_text
 
@@ -89,7 +125,7 @@ class LocalSTT(STTEngine):
         except Exception as e:
             raise RuntimeError(f"Cannot initialize LocalSTT: {e}")
 
-    async def transcribe(self, audio_bytes: bytes) -> str:
+    async def transcribe(self, audio_bytes: bytes, language: str | None = None) -> str:
         t_start = time.perf_counter()
 
         # Write audio to temp file

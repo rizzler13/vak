@@ -88,7 +88,7 @@ class LLMRouter:
                     "messages": messages,
                     "stream": True,
                     "temperature": 0.7,
-                    "max_tokens": 256
+                    "max_tokens": 1024
                 }
                 t_start = time.perf_counter()
                 first = True
@@ -117,7 +117,7 @@ class LLMRouter:
                     "messages": messages,
                     "stream": True,
                     "temperature": 0.7,
-                    "max_tokens": 256
+                    "max_tokens": 1024
                 }
                 t_start = time.perf_counter()
                 first = True
@@ -207,7 +207,6 @@ Respond with the JSON block and nothing else. Do not wrap in markdown code block
                 headers = {
                     "Authorization": f"Bearer {settings.openrouter_api_key}",
                     "Content-Type": "application/json",
-                    "HTTP-Referer": "https://triplespeed.com",
                     "X-Title": "vak"
                 }
                 body = {
@@ -353,80 +352,48 @@ Respond ONLY with the 2-3 word title. No quotes, no prefix, no markdown.
 
     async def generate_session_report(self, history: list[dict]) -> dict:
         """
-        Synthesizes a dynamic cognitive focus and clarity report on relative baseline metrics.
-        Instructs OpenRouter (primary) / Cerebras / Groq to analyze the session dynamically.
+        Synthesizes an honest commitment ledger and say-do report for the session.
+        Replaces unvalidated psychological scores with factual commitment metrics (§14).
         """
         formatted_history = "\n".join(
             [f"{m['role'].upper()}: {m['content']}" for m in history if m['role'] in ("user", "assistant")]
         )
-        report_prompt = f"""You are the backend focus analyst for vāk.
-Analyze this conversation transcript for signals of resistance, focus posture, avoidance, and clarity.
-We want to construct a dynamic, highly personal, and non-judgmental report of the user's focus patterns, comparing the user to their own baseline rather than a population.
-
-Every metric must be relative and descriptive. Do NOT use numbers out of 100, clinical jargon, or gamified scores. Use the perceptive, friendly, and honest language of an observant close friend.
-
-Analyze the text to compute the following research-backed metrics:
-1. `attentional_entropy`: Relative description of cognitive load, semantic fragmentation, or concept switching (e.g. "Spacious (clear, unhurried)", "Balanced (focused)", "Crowded (fragmented, jumping topics)", "Narrowed (hyper-focused)").
-2. `emotional_granularity`: User's ability to label feelings/blockers specifically rather than using binary "good/bad" labels (e.g. "High Precision (distinguishes fatigue from anxiety)", "Moderate (general categorization)", "Low (global labeling)").
-3. `narrative_coherence`: User's agency and ownership in self-storytelling vs. passive victimhood/circumstantial drift (e.g. "Agentic Alignment (owns decisions and next steps)", "Neutral Observational", "Circumstantial Drift (externalizes blockers/passive)").
-4. `attentional_avoidance`: Recursive deflections or loops away from high-friction subjects (e.g. "Zero Resistance (direct confrontation)", "Deflective Loop (circles blocker)", "Active Avoidance (pivots to safe topics)").
-5. `cognitive_momentum`: Momentum and velocity of translating ideas/planning into concrete execution targets (e.g. "Direct Flow (ready to act)", "Hovering (planning loop)", "Anxious Paralysis (stuck in loop)").
-6. `focus_rhythm`:
-   - `peak_clarity_window`: Peak clarity windows — when in the day do their conversations sound sharpest? (e.g. "Early Mornings (8 AM - 10 AM)", "Late Night (11 PM - 1 AM)")
-   - `consistency_score`: Focus consistency score over 7 / 30 days based on their tone and clarity (e.g. "6.5 / 10", "8.2 / 10")
-   - `distraction_fingerprint`: Distraction fingerprint — what topics or times correlate with their most scattered sessions? (e.g. "Late night doomscrolling anxiety" or "Administrative dread when starting hard tasks")
-7. `emotional_weather`:
-   - `mood_baseline`: Mood baseline — their personal normal, not a clinical scale (e.g. "Alert but slightly guarded" or "Calm and conversational")
-   - `drift_detection`: Drift detection — are they trending heavier over the past week? (e.g. "Trending slightly heavier over the past week" or "Steady mood baseline")
-   - `resilience_pattern`: Resilience pattern — how quickly do they recover from low sessions? (e.g. "Recovering quickly after expressing blocking concerns" or "Slow to pivot away from anxiety loops")
-   - `vocabulary_growth`: Emotional vocabulary growth — are they getting better at naming what they feel? (e.g. "Getting better at distinguishing avoidance from physical fatigue" or "Using rich words to name specific blockers")
-8. `momentum_patterns`:
-   - `talk_to_action_ratio`: Talk-to-action ratio — how often do their conversations convert to movement? (e.g. "3 out of 5 statements lead to immediate movement" or "High planning, low immediate action")
-   - `avoidance_loops`: Avoidance loops — topics that keep coming back unresolved (e.g. "Circled back to the project launch timeline 4 times without an action item")
-   - `breakthrough_moments`: Breakthrough moments — sessions where something clearly shifted, logged and surfaced (e.g. "Shifting focus from styling to raw feature planning at the 12-minute mark")
-9. `identity_signals`:
-   - `talk_vs_action_gap`: What they talk about most vs what they say matters most — the gap between them is revealing (e.g. "You talk most about long-term vision, but prioritize low-risk UI tweaks" or "DESIRED: Autonomy, ACTUAL: Minor styling edits")
-   - `values_in_conflict`: Values in conflict — recurring tensions Vāk has detected across conversations (e.g. "Desiring absolute autonomy vs. seeking validation from external partners")
-   - `narrative_drift`: Self-narrative drift — is the story they tell about themselves getting stronger or smaller over time? (e.g. "Story is getting stronger as you commit to small shipping targets")
-10. `actionable_insights`: A list of 2-3 highly personal, sharp, conversational reflections. Ensure they are longitudinal, specific, and non-generic. Use these examples as few-shot guides:
-    - "You've had three conversations this week that started with work anxiety and ended unresolved. You tend to go quiet on it right when you get close. Tomorrow, start there."
-    - "Your clearest thinking happens in your morning sessions. You've been having hard conversations at night — that might be why they're not landing."
-    - "You've mentioned starting that project in four separate conversations. You already know what the first step is. You said it yourself on Tuesday."
+        report_prompt = f"""You are the backend commitment analyst for vāk.
+Review this conversation transcript and extract factual commitment execution metrics.
+Do NOT fabricate psychological scores (e.g. attentional entropy, narrative coherence, emotional granularity).
+Focus strictly on:
+1. Commitments made by the user vs intentions vs past actions.
+2. The single highest priority commitment ("minimum win").
+3. Stated or implied blockers (e.g. too_big, overplanned, forgot, low_energy, external_event).
+4. Realistic capacity sizing and next tiny starting step.
 
 Latest conversation history:
 {formatted_history}
 
 Return ONLY a valid JSON object matching this schema:
 {{
-  "attentional_entropy": "Crowded (fragmented, jumping topics)",
-  "emotional_granularity": "High Precision (distinguishes fatigue from anxiety)",
-  "narrative_coherence": "Agentic Alignment (owns decisions and next steps)",
-  "attentional_avoidance": "Deflective Loop (circles blocker)",
-  "cognitive_momentum": "Hovering (planning loop)",
-  "focus_rhythm": {{
-    "peak_clarity_window": "Early Mornings (8 AM - 10 AM)",
-    "consistency_score": "6.2 / 10",
-    "distraction_fingerprint": "Late night anxiety or administrative dread"
+  "say_do_rate": "Calibrating (0 / 0)",
+  "commitments_summary": {{
+    "proposed": 0,
+    "confirmed": 0,
+    "completed": 0,
+    "missed": 0
   }},
-  "emotional_weather": {{
-    "mood_baseline": "Alert but slightly guarded",
-    "drift_detection": "Trending slightly heavier over the past week",
-    "resilience_pattern": "Recovering quickly after expressing blocking concerns",
-    "vocabulary_growth": "Getting better at distinguishing avoidance from fatigue"
+  "minimum_win": "The single task that makes the day count, or 'None specified'",
+  "blockers_identified": ["list of concrete blockers mentioned by user or empty"],
+  "capacity_status": {{
+    "estimated_minutes": 0,
+    "capacity_limit_minutes": 180,
+    "realistic": true
   }},
-  "momentum_patterns": {{
-    "talk_to_action_ratio": "3 out of 5 statements lead to movement",
-    "avoidance_loops": "Circled back to work timeline 4 times unresolved",
-    "breakthrough_moments": "Pivoted from styling to logic at the 12-minute mark"
-  }},
-  "identity_signals": {{
-    "talk_vs_action_gap": "Talks long-term vision, but prioritizes low-risk tweaks",
-    "values_in_conflict": "Autonomy desires vs. external validation search",
-    "narrative_drift": "Narrative getting stronger with small shipping targets"
+  "execution_patterns": {{
+    "peak_window": "Mornings or evening based on transcript or 'Calibrating'",
+    "planning_multiplier": "1.5x (baseline default)",
+    "top_blocker": "None detected or specific blocker"
   }},
   "actionable_insights": [
-    "You've had three conversations this week that started with work anxiety and ended unresolved. You tend to go quiet on it right when you get close. Tomorrow, start there.",
-    "Your clearest thinking happens in your morning sessions. You've been having hard conversations at night — that might be why they're not landing."
+    "Concrete, non-judgmental observation based strictly on what the user said they would do.",
+    "Tiny <=2 minute next step to start the highest-priority commitment."
   ]
 }}
 
@@ -434,34 +401,27 @@ Respond with the JSON block and nothing else. Do not wrap in markdown code block
 """
         messages = [{"role": "user", "content": report_prompt}]
         default_report = {
-            "attentional_entropy": "Spacious (clear, unhurried)",
-            "emotional_granularity": "High Precision (differentiates feelings clearly)",
-            "narrative_coherence": "Agentic Alignment (high user agency)",
-            "attentional_avoidance": "Zero Resistance (direct problem solving)",
-            "cognitive_momentum": "Direct Flow (ready to act)",
-            "focus_rhythm": {
-                "peak_clarity_window": "Consistent across sessions",
-                "consistency_score": "8.5 / 10",
-                "distraction_fingerprint": "Minor administrative overhead"
+            "say_do_rate": "Calibrating (0 / 0)",
+            "commitments_summary": {
+                "proposed": 0,
+                "confirmed": 0,
+                "completed": 0,
+                "missed": 0
             },
-            "emotional_weather": {
-                "mood_baseline": "Alert and centered",
-                "drift_detection": "Steady baseline calm",
-                "resilience_pattern": "Immediate recovery and action setup",
-                "vocabulary_growth": "Highly descriptive of internal blockers"
+            "minimum_win": "None specified",
+            "blockers_identified": [],
+            "capacity_status": {
+                "estimated_minutes": 0,
+                "capacity_limit_minutes": 180,
+                "realistic": True
             },
-            "momentum_patterns": {
-                "talk_to_action_ratio": "4 out of 5 statements focus on execution",
-                "avoidance_loops": "None detected",
-                "breakthrough_moments": "Consistently pivoting to shipping"
-            },
-            "identity_signals": {
-                "talk_vs_action_gap": "Well-aligned between focus and actions",
-                "values_in_conflict": "None active",
-                "narrative_drift": "Narrative growing stronger and clearer"
+            "execution_patterns": {
+                "peak_window": "Calibrating (requires 3+ sessions)",
+                "planning_multiplier": "1.5x (baseline default)",
+                "top_blocker": "None detected yet"
             },
             "actionable_insights": [
-                "You are maintaining excellent alignment. Focus on executing the next minor checklist item immediately to maintain this cadence."
+                "No commitments logged yet. Start a session in the terminal and speak or type what you plan to do today."
             ]
         }
 

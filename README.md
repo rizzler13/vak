@@ -50,14 +50,14 @@ The longer reasoning behind these choices is in [DECISIONS.md](DECISIONS.md).
 
 | | |
 |---|---|
-| Backend | Python, FastAPI, WebSockets, SQLite |
+| Backend | Python, FastAPI, WebSockets, SQLite (Turso in production) |
 | STT | Deepgram Nova-2, or local `mlx-whisper` on Apple Silicon |
 | LLM | Groq, with fallback to Cerebras and then OpenRouter |
-| TTS | Kokoro (local, default), Cartesia, Edge-TTS for Indic voices |
+| TTS | Cartesia if keyed, else Edge-TTS (EN/HI/KN); Kokoro for local dev |
 | Frontend | Vanilla HTML/JS, Tailwind, Web Audio API |
 | Auth | Firebase (Google + email) |
 | Integrations | Google Calendar, Telegram, Notion |
-| Hosting | EC2 + S3 + CloudFront |
+| Hosting | Render free web service (Docker) + Turso |
 
 The stack is picked so everything can run on free tiers.
 
@@ -80,7 +80,7 @@ Fill in at least one LLM key (`GROQ_API_KEY` is the default) and
 `DEEPGRAM_API_KEY`. To skip Deepgram on a Mac, set `USE_LOCAL_STT=true`.
 Everything else is optional:
 
-- No AWS credentials: sessions are stored under `backend/data/`.
+- No Turso credentials: everything is stored in `backend/data/commitments.db`.
 - No Google credentials: the calendar falls back to a local store.
 - No Telegram token: nudges are not sent.
 
@@ -127,17 +127,33 @@ anything is committed. Full results are in
 
 ## Deployment
 
-The scripts in `deploy/` provision an EC2 instance running the backend under
-systemd, plus an S3 bucket and CloudFront for the frontend.
+Runs free on Render (Docker web service, no card) with data in Turso
+(hosted SQLite). `render.yaml` describes the service.
+
+One-time setup:
+
+1. Create a Turso database and put its URL and token in `.env`:
+   ```bash
+   turso db create vak
+   turso db show --url vak          # -> TURSO_DATABASE_URL
+   turso db tokens create vak       # -> TURSO_AUTH_TOKEN
+   ```
+2. On render.com: New → Blueprint → pick this repo. Paste the keys from
+   `.env` when asked (or Environment → "Add from .env").
+3. Add `<service>.onrender.com` to Firebase → Authentication → Authorized domains.
+4. On cron-job.org, ping `https://<service>.onrender.com/health` every 10 minutes.
+   Free services sleep after 15 idle minutes and take about a minute to wake.
+
+Every push to `main` redeploys. Check a deploy with the voice smoke test:
 
 ```bash
-./deploy/provision_aws.sh
-./deploy/deploy_frontend.sh <bucket> <distribution-id>
+python deploy/test_ws.py https://<service>.onrender.com
 ```
 
-`deploy_frontend.sh` first builds `dist_web/` with
-`deploy/build_frontend.py`, which strips the localhost guest login out of
-the production bundle.
+The `Dockerfile` builds the production frontend with `deploy/build_frontend.py`,
+which strips the localhost guest login, and serves it from the same container.
+The free instance has 512MB RAM, so Kokoro is off there; TTS uses Cartesia if
+`CARTESIA_API_KEY` is set, otherwise free Edge-TTS voices.
 
 ## Privacy
 
@@ -155,7 +171,7 @@ Privacy view.
 backend/app/
   llm/            extraction, temporal resolution, confirm loop, close-out, LLM router
   planner/        capacity model, scheduler, task sharpening
-  storage/        SQLite commitment store, state machine, S3 sessions
+  storage/        SQLite/Turso store: commitments, sessions, state machine
   providers/      Google Calendar, Telegram, Notion
   notifications/  nudge engine, Telegram flow
   analytics/      profiler, weekly report, metrics
@@ -164,5 +180,5 @@ backend/app/
 web_test/         frontend
 evals/            extraction eval set, STT benchmark
 tests/            unit, property and end-to-end tests
-deploy/           AWS provisioning and frontend build
+deploy/           frontend build, voice smoke test
 ```

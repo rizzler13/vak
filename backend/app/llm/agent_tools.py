@@ -35,8 +35,9 @@ class AgentActionExtractor:
         if not recent_exchanges:
             recent_exchanges = f"USER: {user_text}\nASSISTANT: {assistant_text}"
 
-        prompt = f"""You are the agentic execution parser for vāk, a high-agency technical thinking and execution partner.
-Based on the conversation below, extract or construct a concrete, structured ACTION PLAN that gets real work done in the developer's browser workbench.
+        prompt = f"""You are the agentic execution parser for vāk, a high-agency thinking and strategic execution partner.
+Based on the conversation below, extract or construct a concrete, structured ACTION PLAN that gets real work done.
+This could be a technical system plan (API, Docker, Architecture), a strategic daily routine / time-blocked schedule (DSA, Sadhana, Workout, Deep Work), or an execution checklist.
 
 CONVERSATION:
 {recent_exchanges}
@@ -45,16 +46,17 @@ LATEST EXCHANGE:
 USER: {user_text}
 ASSISTANT: {assistant_text}
 
-Analyze the user's intent, the technical requirements, and the assistant's recommendation.
+Analyze the user's intent, the constraints, and the assistant's strategic recommendation.
 Generate a structured JSON object with:
-1. "title": A punchy, concrete action title (max 5 words, e.g. "CloudFront WebSocket Setup", "FastAPI CORS Config", "Docker Build Pipeline").
-2. "objective": A 1-sentence technical objective.
-3. "tasks": 2-4 concrete, actionable checklist steps with "id" (e.g. "t1"), "text", "priority" ("high", "medium", "normal"), and "status" ("pending").
+1. "title": A punchy, concrete action title (max 5 words, e.g. "Morning Deep Work Protocol", "DSA & Recovery Schedule", "FastAPI CORS Config", "Docker Build Pipeline").
+2. "objective": A 1-sentence strategic or technical objective.
+3. "tasks": ONLY real-world USER commitments, study blocks, workouts, or daily routine activities (e.g. "07:00 - 09:00: Solve 2-4 Codeforces DSA Problems", "06:00 - 06:30: Morning Sadhana").
+   CRITICAL NEGATIVE RULE FOR TASKS: NEVER include bot instructions, developer meta-steps, or assistant actions (e.g. NEVER output "Instruct user...", "Provide a direct link...", "Generate a .ics...", "Select target calendar...", "Wait for user...", "Parse list..."). If the conversation is about system features or no user activities were scheduled, return an empty list: []. Each task has "id" (e.g. "t1"), "text", "priority" ("high", "medium", "normal"), and "status" ("pending").
 4. "commands": 1-3 practical shell/bash commands (e.g. curl, git, docker, npm, python). If none apply, provide an empty list [].
 5. "code_snippet": Optional dict with "filename" (e.g. "docker-compose.yml", "schema.sql", "main.py"), "language", and "code". If not applicable, set to null.
 6. "diagram": Optional Mermaid diagram string (e.g. "graph TD\\n  A[\"Client\"] -->|WebSocket| B[\"FastAPI Server\"]\\n  B --> C[\"Postgres DB\"]") IF the exchange discusses architecture, system design, components, data flow, or topology. All node labels MUST be wrapped in double quotes inside brackets (e.g. NodeId[\"Label (details)\"]) to prevent syntax errors. If not applicable, set to null.
 7. "api_endpoint": Optional dict with {{"method": "GET"|"POST"|"PUT"|"DELETE", "url": "...", "headers": {{"Content-Type": "application/json"}}, "body": "..."}} IF the exchange discusses or debugs an API route or webhook. If not applicable, set to null.
-8. "notes": 1-2 sentence architectural rationale or constraint to remember.
+8. "notes": 1-2 sentence strategic rationale, energy constraint, or architectural principle to remember.
 
 Return ONLY a valid JSON object matching this schema:
 {{

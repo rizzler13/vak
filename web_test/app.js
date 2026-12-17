@@ -15,11 +15,14 @@ const API_URL = window.VAK_API_URL || (window.location.origin && window.location
 const WS_URL = API_URL.replace(/^http/, 'ws');
 
 // ── Firebase Configuration & Auth Gateway ──
+const IS_PRODUCTION_BUILD = false; // Gated at build time; set to true in production bundle
 const isLocalHost = Boolean(
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.local') ||
-    window.location.protocol === 'file:'
+    !IS_PRODUCTION_BUILD && (
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname.endsWith('.local') ||
+        window.location.protocol === 'file:'
+    )
 );
 
 let firebaseConfig = null;
@@ -145,7 +148,7 @@ function openAuthModal() {
     // Show/hide Local Guest Mode container based on environment
     const localGuestBox = document.getElementById('auth-local-guest-container');
     if (localGuestBox) {
-        if (isLocalHost) {
+        if (!IS_PRODUCTION_BUILD && isLocalHost) {
             localGuestBox.classList.remove('hidden');
         } else {
             localGuestBox.classList.add('hidden');
@@ -298,8 +301,12 @@ async function handleEmailAuth(e) {
     }
 }
 
+// DEV_ONLY_START
 function continueAsLocalGuest() {
-    if (!isLocalHost) return;
+    if (IS_PRODUCTION_BUILD || !isLocalHost) {
+        showAuthError("Local Guest Mode is disabled in production.");
+        return;
+    }
     localStorage.setItem('vak_local_guest', 'true');
     const sessionId = localStorage.getItem('vak_session_id') || ('guest_' + Math.random().toString(36).substring(2, 9));
     currentAuthUser = {
@@ -316,6 +323,7 @@ function continueAsLocalGuest() {
         action();
     }
 }
+// DEV_ONLY_END
 
 async function signOutUser() {
     localStorage.removeItem('vak_local_guest');
@@ -445,27 +453,35 @@ function switchView(viewId) {
         return;
     }
 
-    const views = ['home', 'about', 'chat'];
-    views.forEach(v => {
-        const viewEl = document.getElementById(`view-${v}`);
-        const navEl = document.getElementById(`nav-${v}`);
-        if (v === viewId) {
-            viewEl.classList.add('active');
-            if (navEl) {
-                navEl.className = 'text-electric-blue font-bold border-b-2 border-electric-blue pb-1 font-label-mono-sm text-label-mono-sm uppercase transition-all duration-300';
-            }
-        } else {
-            viewEl.classList.remove('active');
-            if (navEl) {
-                navEl.className = 'text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300';
-            }
-        }
+    // 1. Deactivate all views
+    document.querySelectorAll('.view-content').forEach(viewEl => {
+        viewEl.classList.remove('active');
     });
 
-    // Pause Kanye music when user starts entering the voice terminal (Chat page)
-    if (viewId === 'chat') {
+    // 2. Activate requested view
+    const targetView = document.getElementById(`view-${viewId}`);
+    if (targetView) {
+        targetView.classList.add('active');
+    } else {
+        console.warn(`Target view '#view-${viewId}' not found.`);
+    }
+
+    // 3. Reset all nav buttons and highlight active
+    document.querySelectorAll('header nav button').forEach(navBtn => {
+        navBtn.className = 'text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer';
+    });
+    const targetNav = document.getElementById(`nav-${viewId}`);
+    if (targetNav) {
+        targetNav.className = 'text-electric-blue font-bold border-b-2 border-electric-blue pb-1 font-label-mono-sm text-label-mono-sm uppercase transition-all duration-300 cursor-pointer';
+    }
+
+    // 4. View-specific data triggers
+    if (viewId === 'home') {
+        fetchAndRenderCommitments();
+    } else if (viewId === 'intelligence') {
+        loadIntelligenceData();
+    } else if (viewId === 'chat') {
         pauseKanyeMusic();
-        // Initialize WebSocket connection when entering Chat view
         if (!ws || ws.readyState !== WebSocket.OPEN) {
             connectWS();
         } else {
@@ -473,6 +489,86 @@ function switchView(viewId) {
         }
     }
 }
+
+// ── Data Sovereignty (DPDP Act 2023) ──
+async function exportUserData() {
+    const statusBox = document.getElementById('privacy-action-status');
+    const uid = currentAuthUser ? currentAuthUser.uid : (localStorage.getItem('vak_session_id') || 'anonymous');
+    try {
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-electric-blue/40 text-electric-blue bg-electric-blue/5 block';
+            statusBox.textContent = '// EXPORTING USER COMMITMENT ARCHIVES...';
+        }
+        const resp = await fetch(`${API_URL}/user/export?uid=${encodeURIComponent(uid)}`);
+        if (!resp.ok) throw new Error(`Export failed: ${resp.statusText}`);
+        const data = await resp.json();
+        
+        // Trigger browser download of JSON file
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `vak_export_${uid}_${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-status-green/40 text-status-green bg-status-green/5 block';
+            statusBox.textContent = '[SUCCESS] Data export package generated and downloaded.';
+        }
+    } catch (e) {
+        console.error('Export error:', e);
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-red-500/40 text-red-400 bg-red-500/5 block';
+            statusBox.textContent = `[FAILED] Export failed: ${e.message}`;
+        }
+    }
+}
+
+async function deleteUserData() {
+    const confirmed = confirm("Are you sure you want to permanently delete all your Vāk transcripts, commitments, and session data? This cannot be undone.");
+    if (!confirmed) return;
+
+    const statusBox = document.getElementById('privacy-action-status');
+    const uid = currentAuthUser ? currentAuthUser.uid : (localStorage.getItem('vak_session_id') || 'anonymous');
+    try {
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-amber-500/40 text-amber-400 bg-amber-500/5 block';
+            statusBox.textContent = '// PURGING USER DATA FROM STORAGE...';
+        }
+        const resp = await fetch(`${API_URL}/user/data?uid=${encodeURIComponent(uid)}`, {
+            method: 'DELETE'
+        });
+        if (!resp.ok) throw new Error(`Deletion failed: ${resp.statusText}`);
+        
+        // Clear local storage and state
+        localStorage.removeItem('vak_session_id');
+        localStorage.removeItem('vak_local_guest');
+        if (firebaseAuth && firebaseAuth.currentUser) {
+            await firebaseAuth.signOut();
+        }
+        currentAuthUser = null;
+        updateAuthUI(null);
+
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-status-green/40 text-status-green bg-status-green/5 block';
+            statusBox.textContent = '[SUCCESS] All user records, commitments, and transcripts permanently deleted.';
+        }
+        setTimeout(() => {
+            switchView('home');
+        }, 1500);
+    } catch (e) {
+        console.error('Delete error:', e);
+        if (statusBox) {
+            statusBox.className = 'mt-4 p-3 font-mono text-xs border border-red-500/40 text-red-400 bg-red-500/5 block';
+            statusBox.textContent = `[FAILED] Deletion failed: ${e.message}`;
+        }
+    }
+}
+window.exportUserData = exportUserData;
+window.deleteUserData = deleteUserData;
 
 // ── Kanye West Instrumental Pill ──
 kanyeAudio.volume = 0.15; // Set backing track low to avoid overpowering voice agent
@@ -643,6 +739,11 @@ function connectWS() {
             if (metricLlm) metricLlm.textContent = `${msg.llm_ms.toFixed(0)} ms`;
             if (metricTts) metricTts.textContent = `${msg.tts_ms.toFixed(0)} ms`;
         }
+        else if (msg.type === 'action_plan') {
+            saveDeliverable(msg.data);
+            renderActionPlan(msg.data);
+            if (typeof loadCommitments === 'function') loadCommitments();
+        }
         else if (msg.type === 'done') {
             // Stream complete
             if (!isPlaying && audioQueue.length === 0) {
@@ -652,6 +753,7 @@ function connectWS() {
             const viewReportBtn = document.getElementById('view-report-btn');
             if (viewReportBtn) viewReportBtn.classList.remove('hidden');
             fetchSessions(); // Dynamic refresh after exchange is complete and saved
+            if (typeof loadCommitments === 'function') loadCommitments();
         }
     };
 
@@ -1347,10 +1449,13 @@ async function loadAndRenderReport() {
     if (gapTalks) gapTalks.textContent = '···';
     if (gapDoes) gapDoes.textContent = '···';
 
-    document.getElementById('whoop-insights').innerHTML = '<div class="whoop-insight-card"><p class="font-body-md text-sm text-white/50 animate-pulse">Synthesizing cognitive patterns from dialogue transcript...</p></div>';
+    const reportInsights = document.getElementById('whoop-insights');
+    if (reportInsights) {
+        reportInsights.innerHTML = '<div class="whoop-insight-card"><p class="font-body-md text-sm text-white/50 animate-pulse">Retrieving commitment ledger and say-do baseline...</p></div>';
+    }
 
-    // Reset progress bars to empty
-    ['bar-entropy', 'bar-granularity', 'bar-coherence', 'bar-avoidance', 'bar-momentum-core', 'bar-consistency', 'bar-momentum'].forEach(id => {
+    // Reset progress bars
+    ['bar-saydo', 'bar-confirmed', 'bar-minwin', 'bar-capacity', 'bar-guard', 'bar-momentum'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.width = '0%';
     });
@@ -1359,7 +1464,7 @@ async function loadAndRenderReport() {
         const uidParam = currentAuthUser ? `?uid=${encodeURIComponent(currentAuthUser.uid)}` : '';
         const res = await fetch(`${API_URL}/sessions/${sessionId}/report${uidParam}`);
         if (!res.ok) {
-            let detail = 'No dialogue history available. Start a session in the terminal and speak/type to generate your focus report.';
+            let detail = 'No commitments or dialogue history available for this session.';
             try {
                 const errData = await res.json();
                 detail = errData.detail || detail;
@@ -1368,145 +1473,124 @@ async function loadAndRenderReport() {
         }
         const report = await res.json();
 
-        // Helper to parse metric title and subtitle
-        function parseMetric(val) {
-            if (!val) return { title: 'N/A', subtitle: 'Not enough data' };
-            const match = val.match(/^([^(]+)\s*(?:\(([^)]+)\))?/);
-            if (match) {
-                return {
-                    title: match[1].trim(),
-                    subtitle: match[2] ? match[2].trim() : ''
-                };
+        // 1. Say-Do Rate
+        const sayDoRateText = report.say_do_rate || 'Calibrating (0 / 0)';
+        const elSayDoTitle = document.getElementById('whoop-saydo-title');
+        if (elSayDoTitle) elSayDoTitle.textContent = sayDoRateText;
+        const elSayDoSub = document.getElementById('whoop-saydo-subtitle');
+        if (elSayDoSub) elSayDoSub.textContent = 'Done ÷ confirmed tasks';
+        const elSayDoBar = document.getElementById('bar-saydo');
+        if (elSayDoBar) {
+            let pct = 0;
+            const pctMatch = sayDoRateText.match(/(\d+)%/);
+            if (pctMatch) {
+                pct = parseInt(pctMatch[1]);
             }
-            return { title: val, subtitle: '' };
+            elSayDoBar.style.width = `${pct}%`;
         }
 
-        // Helper to map title to rough percentage for visualization
-        function metricToPercent(name, title) {
-            const lower = title.toLowerCase();
-            if (name === 'entropy') {
-                if (lower.includes('spacious')) return 85;
-                if (lower.includes('balanced')) return 65;
-                if (lower.includes('crowded')) return 40;
-                if (lower.includes('narrowed')) return 20;
-            } else if (name === 'granularity') {
-                if (lower.includes('high')) return 90;
-                if (lower.includes('moderate')) return 60;
-                if (lower.includes('low')) return 30;
-            } else if (name === 'coherence') {
-                if (lower.includes('agentic')) return 85;
-                if (lower.includes('neutral')) return 55;
-                if (lower.includes('circumstantial') || lower.includes('drift')) return 30;
-            } else if (name === 'avoidance') {
-                if (lower.includes('zero') || lower.includes('no')) return 90;
-                if (lower.includes('deflective') || lower.includes('loop')) return 45;
-                if (lower.includes('active') || lower.includes('avoidance')) return 20;
-            } else if (name === 'momentum') {
-                if (lower.includes('direct') || lower.includes('flow')) return 90;
-                if (lower.includes('hovering') || lower.includes('planning')) return 50;
-                if (lower.includes('anxious') || lower.includes('paralysis') || lower.includes('stuck')) return 20;
-            }
-            return 50;
+        // 2. Confirmed Commitments
+        const summary = report.commitments_summary || {};
+        const confirmedCount = summary.confirmed !== undefined ? summary.confirmed : 0;
+        const doneCount = summary.completed !== undefined ? summary.completed : 0;
+        const elConfirmedTitle = document.getElementById('whoop-confirmed-title');
+        if (elConfirmedTitle) elConfirmedTitle.textContent = `${doneCount} / ${confirmedCount}`;
+        const elConfirmedBar = document.getElementById('bar-confirmed');
+        if (elConfirmedBar) {
+            const confirmedPct = confirmedCount > 0 ? Math.round((doneCount / confirmedCount) * 100) : 0;
+            elConfirmedBar.style.width = `${confirmedPct}%`;
         }
 
-        // Populate 5 core metrics
-        const mEntropy = parseMetric(report.attentional_entropy);
-        document.getElementById('whoop-entropy-title').textContent = mEntropy.title;
-        document.getElementById('whoop-entropy-subtitle').textContent = mEntropy.subtitle;
-        document.getElementById('bar-entropy').style.width = metricToPercent('entropy', mEntropy.title) + '%';
+        // 3. Minimum Win
+        const minWin = report.minimum_win || 'None specified';
+        const elMinWinTitle = document.getElementById('whoop-minwin-title');
+        if (elMinWinTitle) {
+            elMinWinTitle.textContent = minWin.length > 22 ? minWin.substring(0, 20) + '...' : minWin;
+            elMinWinTitle.title = minWin;
+        }
+        const elMinWinBar = document.getElementById('bar-minwin');
+        if (elMinWinBar) elMinWinBar.style.width = minWin !== 'None specified' ? '100%' : '0%';
 
-        const mGranularity = parseMetric(report.emotional_granularity);
-        document.getElementById('whoop-granularity-title').textContent = mGranularity.title;
-        document.getElementById('whoop-granularity-subtitle').textContent = mGranularity.subtitle;
-        document.getElementById('bar-granularity').style.width = metricToPercent('granularity', mGranularity.title) + '%';
-
-        const mCoherence = parseMetric(report.narrative_coherence);
-        document.getElementById('whoop-coherence-title').textContent = mCoherence.title;
-        document.getElementById('whoop-coherence-subtitle').textContent = mCoherence.subtitle;
-        document.getElementById('bar-coherence').style.width = metricToPercent('coherence', mCoherence.title) + '%';
-
-        const mAvoidance = parseMetric(report.attentional_avoidance);
-        document.getElementById('whoop-avoidance-title').textContent = mAvoidance.title;
-        document.getElementById('whoop-avoidance-subtitle').textContent = mAvoidance.subtitle;
-        document.getElementById('bar-avoidance').style.width = metricToPercent('avoidance', mAvoidance.title) + '%';
-
-        const mMomentumCore = parseMetric(report.cognitive_momentum);
-        document.getElementById('whoop-momentum-core-title').textContent = mMomentumCore.title;
-        document.getElementById('whoop-momentum-core-subtitle').textContent = mMomentumCore.subtitle;
-        document.getElementById('bar-momentum-core').style.width = metricToPercent('momentum', mMomentumCore.title) + '%';
-
-        // Focus Rhythm
-        const rhythm = report.focus_rhythm || {};
-        document.getElementById('rhythm-peak').textContent = rhythm.peak_clarity_window || 'Mornings';
-        document.getElementById('rhythm-consistency').textContent = rhythm.consistency_score || '8 / 10';
-        document.getElementById('rhythm-distraction').textContent = rhythm.distraction_fingerprint || 'None';
-        // Animate consistency bar
-        const consistencyBar = document.getElementById('bar-consistency');
-        if (consistencyBar && rhythm.consistency_score) {
-            const score = parseFloat(rhythm.consistency_score) || 7;
-            consistencyBar.style.width = (score * 10) + '%';
+        // 4. Planned Capacity
+        const cap = report.capacity_status || {};
+        const estMin = cap.estimated_minutes || 0;
+        const capLimit = cap.capacity_limit_minutes || 180;
+        const elCapTitle = document.getElementById('whoop-capacity-title');
+        if (elCapTitle) elCapTitle.textContent = `${estMin}m / ${capLimit}m`;
+        const elCapBar = document.getElementById('bar-capacity');
+        if (elCapBar) {
+            const capPct = capLimit > 0 ? Math.min(100, Math.round((estMin / capLimit) * 100)) : 0;
+            elCapBar.style.width = `${capPct}%`;
         }
 
-        // Emotional Weather
-        const weather = report.emotional_weather || {};
-        document.getElementById('weather-mood').textContent = weather.mood_baseline || 'Centered';
-        document.getElementById('weather-drift').textContent = weather.drift_detection || 'Steady';
-        document.getElementById('weather-resilience').textContent = weather.resilience_pattern || 'Immediate';
-        document.getElementById('weather-vocab').textContent = weather.vocabulary_growth || 'High';
+        // 5. Routine Protection
+        const elGuardTitle = document.getElementById('whoop-guard-title');
+        if (elGuardTitle) elGuardTitle.textContent = 'ACTIVE';
+        const elGuardBar = document.getElementById('bar-guard');
+        if (elGuardBar) elGuardBar.style.width = '100%';
 
-        // Momentum Patterns
-        const momentum = report.momentum_patterns || {};
-        document.getElementById('momentum-ratio').textContent = momentum.talk_to_action_ratio || 'High';
-        document.getElementById('momentum-loops').textContent = momentum.avoidance_loops || 'None';
-        document.getElementById('momentum-breakthrough').textContent = momentum.breakthrough_moments || 'Pivoted to action';
-        // Animate momentum bar
-        const momentumBar = document.getElementById('bar-momentum');
-        if (momentumBar && momentum.talk_to_action_ratio) {
-            const match = momentum.talk_to_action_ratio.match(/(\d+)\s*out\s*of\s*(\d+)/i);
-            if (match) {
-                momentumBar.style.width = ((parseInt(match[1]) / parseInt(match[2])) * 100) + '%';
-            } else {
-                momentumBar.style.width = '50%';
-            }
+        // Deep Analysis Grid Elements
+        const patterns = report.execution_patterns || {};
+        const elRhythmPeak = document.getElementById('rhythm-peak');
+        if (elRhythmPeak) elRhythmPeak.textContent = patterns.peak_window || '-- (Calibrating)';
+        const elRhythmMult = document.getElementById('rhythm-multiplier');
+        if (elRhythmMult) elRhythmMult.textContent = patterns.planning_multiplier || '1.5x (baseline default)';
+        const elRhythmBlocker = document.getElementById('rhythm-blocker');
+        if (elRhythmBlocker) {
+            const blockers = report.blockers_identified || [];
+            elRhythmBlocker.textContent = blockers.length > 0 ? blockers.join(', ') : (patterns.top_blocker || 'None detected yet');
         }
 
-        // Identity Signals — split into dual-card view
-        const identity = report.identity_signals || {};
-        const gapText = identity.talk_vs_action_gap || 'Well-aligned';
-        // Try to split on 'but', 'vs', or comma
-        const gapParts = gapText.split(/\s*(?:but|vs\.?|,)\s*/i);
-        if (gapTalks) gapTalks.textContent = gapParts[0] || gapText;
-        if (gapDoes) gapDoes.textContent = gapParts[1] || 'Aligned';
-        // Also set the hidden full-text element for JS access
-        const identityGap = document.getElementById('identity-gap');
-        if (identityGap) identityGap.textContent = gapText;
+        // Say-Do Velocity
+        const elSayDoBase = document.getElementById('saydo-baseline');
+        if (elSayDoBase) elSayDoBase.textContent = sayDoRateText;
+        const elSayDoMiss = document.getElementById('saydo-miss-count');
+        if (elSayDoMiss) elSayDoMiss.textContent = `${summary.missed || 0} misses`;
 
-        document.getElementById('identity-conflict').textContent = identity.values_in_conflict || 'None';
-        document.getElementById('identity-narrative').textContent = identity.narrative_drift || 'Growing stronger';
+        // Momentum / Conversion
+        const elMomRatio = document.getElementById('momentum-ratio');
+        if (elMomRatio) elMomRatio.textContent = confirmedCount > 0 ? `${doneCount} of ${confirmedCount} confirmed tasks` : '-- (Awaiting session)';
+        const elMomBar = document.getElementById('bar-momentum');
+        if (elMomBar) {
+            const ratioPct = confirmedCount > 0 ? Math.round((doneCount / confirmedCount) * 100) : 0;
+            elMomBar.style.width = `${ratioPct}%`;
+        }
 
-        // Insights rendering — premium cards
+        const elMomWin = document.getElementById('momentum-win');
+        if (elMomWin) elMomWin.textContent = minWin !== 'None specified' ? minWin : 'None active';
+
+        // Identity / Receipts
+        const elGapTalks = document.getElementById('identity-gap-talks');
+        if (elGapTalks) elGapTalks.textContent = minWin !== 'None specified' ? minWin : '--';
+        const elGapDoes = document.getElementById('identity-gap-does');
+        if (elGapDoes) elGapDoes.textContent = doneCount > 0 ? 'Kept' : 'In Flight';
+
+        // Actionable Insights
         const insights = report.actionable_insights || [];
-        if (insights.length > 0) {
-            document.getElementById('whoop-insights').innerHTML = insights.map((ins, i) =>
-                `<div class="whoop-insight-card" style="animation: fade-slide-up 0.4s ${0.7 + i * 0.15}s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0;">
-                    <div class="flex items-start gap-3">
-                        <span class="font-label-mono-xs text-white/40 text-[9px] mt-0.5 flex-shrink-0">[${String(i + 1).padStart(2, '0')}]</span>
-                        <p class="font-body-md text-sm text-white/90 leading-relaxed">${ins}</p>
-                    </div>
-                </div>`
-            ).join('');
-        } else {
-            document.getElementById('whoop-insights').innerHTML = '<div class="whoop-insight-card"><p class="font-body-md text-sm text-white/90 leading-relaxed">Maintain current execution momentum. You are in flow state.</p></div>';
+        if (reportInsights) {
+            if (insights.length > 0) {
+                reportInsights.innerHTML = insights.map((ins, i) =>
+                    `<div class="whoop-insight-card" style="animation: fade-slide-up 0.4s ${0.3 + i * 0.1}s cubic-bezier(0.16, 1, 0.3, 1) forwards; opacity: 0;">
+                        <div class="flex items-start gap-3">
+                            <span class="font-label-mono-xs text-white/40 text-[9px] mt-0.5 flex-shrink-0">[${String(i + 1).padStart(2, '0')}]</span>
+                            <p class="font-body-md text-sm text-white/90 leading-relaxed">${ins}</p>
+                        </div>
+                    </div>`
+                ).join('');
+            } else {
+                reportInsights.innerHTML = '<div class="whoop-insight-card"><p class="font-body-md text-sm text-white/70 leading-relaxed">No commitments logged yet. Start a session in the terminal to set today\'s commitments.</p></div>';
+            }
         }
-
     } catch (e) {
-        console.error('Failed to load focus report:', e);
-        document.getElementById('whoop-insights').innerHTML = `
-            <div class="whoop-insight-card">
-                <p class="font-body-md text-sm text-white/70 leading-relaxed mb-2">// COGNITIVE_DATA_UNAVAILABLE</p>
-                <p class="font-body-md text-sm text-white/50 leading-relaxed">${e.message || 'No dialogue history available. Start a session in the terminal and speak/type to generate your focus report.'}</p>
-            </div>
-        `;
+        console.error('Failed to load commitment report:', e);
+        if (reportInsights) {
+            reportInsights.innerHTML = `
+                <div class="whoop-insight-card">
+                    <p class="font-body-md text-sm text-white/70 leading-relaxed mb-2">// COMMITMENT_DATA_EMPTY</p>
+                    <p class="font-body-md text-sm text-white/50 leading-relaxed">${e.message || 'No commitments logged yet. Start a session in the terminal and speak/type to set today\'s commitments.'}</p>
+                </div>
+            `;
+        }
     }
 }
 
@@ -1521,11 +1605,853 @@ window.openReport = openReport;
 
 
 
-// Initialize Vault deliverables and WebSocket connection if in Chat view
+// ─────────────────────────────────────────────────────────────
+// COMMITMENT LEDGER & SIZING (§4, §5)
+// ─────────────────────────────────────────────────────────────
+
+function getCurrentUserId() {
+    return currentAuthUser ? currentAuthUser.uid : (localStorage.getItem('vak_session_id') || 'guest_local_dev');
+}
+
+let allCachedCommitments = [];
+let activeCommitmentFilter = 'ALL';
+
+async function fetchAndRenderCommitments() {
+    const container = document.getElementById('today-commitments-list');
+    if (!container) return;
+    const uid = getCurrentUserId();
+
+    // Update today's date badge
+    const todayBadge = document.getElementById('today-date-badge');
+    if (todayBadge) {
+        const todayStr = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+        todayBadge.textContent = `// TODAY'S DISPATCH · ${todayStr}`;
+    }
+
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/commitments?user_id=${encodeURIComponent(uid)}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const rawList = data.commitments || [];
+
+        // Strict filter: Exclude assistant/bot meta-instructions
+        const metaPrefixes = [
+            "instruct", "provide", "generate", "identify", "await", "acknowledge",
+            "receive", "structure", "select", "wait for", "parse", "sync complete",
+            "define the", "dsa block with", "ask user", "tell user"
+        ];
+        const list = rawList.filter(c => {
+            const text = (c.text_en || '').toLowerCase().trim();
+            if (text.length < 3 || text === ').') return false;
+            return !metaPrefixes.some(p => text.startsWith(p));
+        });
+        allCachedCommitments = list;
+
+        // Calculate capacity planned vs 75 min median
+        let plannedMinutes = 0;
+        list.forEach(c => {
+            if (c.state !== 'DROPPED') {
+                plannedMinutes += (c.effort_est_min || 30);
+            }
+        });
+
+        const capText = document.getElementById('capacity-summary-text');
+        if (capText) {
+            capText.textContent = `PLANNED: ${plannedMinutes} MIN / CAPACITY: 75 MIN (P50 MEDIAN)`;
+        }
+        const capBar = document.getElementById('capacity-progress-bar');
+        const capPctBadge = document.getElementById('capacity-percentage-badge');
+        const pct = Math.round((plannedMinutes / 75) * 100);
+        if (capBar) {
+            capBar.style.width = `${Math.min(100, pct)}%`;
+            capBar.className = pct > 100 ? 'h-full bg-amber-500 transition-all duration-500' : 'h-full bg-electric-blue transition-all duration-500';
+        }
+        if (capPctBadge) {
+            capPctBadge.textContent = `${pct}%`;
+        }
+
+        // Render Interactive Local Timeline
+        renderTimeline(list);
+
+        // Filter commitments
+        let filtered = list;
+        if (activeCommitmentFilter === 'PENDING') {
+            filtered = list.filter(c => c.state !== 'DONE' && c.state !== 'DROPPED');
+        } else if (activeCommitmentFilter === 'DONE') {
+            filtered = list.filter(c => c.state === 'DONE');
+        }
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="p-8 border border-white/10 text-center bg-black/40">
+                    <span class="font-mono text-xs text-white/50 uppercase block mb-2">// NO COMMITMENTS ${activeCommitmentFilter === 'ALL' ? 'RECORDED FOR TODAY' : `MATCHING [${activeCommitmentFilter}]`}</span>
+                    <p class="font-['Manrope'] text-sm text-white/70 max-w-md mx-auto mb-5">
+                        Open the Voice Terminal to speak your intentions in Kannada, Hindi, or English. Vāk will sharpen and schedule them into your daily ledger.
+                    </p>
+                    <button class="bg-electric-blue text-white px-5 py-2.5 font-mono text-xs uppercase tracking-wider hover:bg-white hover:text-electric-blue transition-all cursor-pointer border border-electric-blue" onclick="enterTerminal()">
+                        START VOICE SESSION
+                    </button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filtered.map(c => renderCommitmentCard(c)).join('');
+    } catch (err) {
+        console.error('Failed to load commitments:', err);
+        container.innerHTML = `
+            <div class="p-6 border border-red-500/30 bg-red-950/20 text-center font-mono text-xs text-red-300">
+                // ERROR RETRIEVING COMMITMENTS: ${err.message}
+            </div>
+        `;
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// INTERACTIVE LOCAL TIMELINE (§5)
+// ─────────────────────────────────────────────────────────────
+
+function renderTimeline(commitments) {
+    const track = document.getElementById('timeline-track-bar');
+    if (!track) return;
+
+    // Timeline spans from 06:00 (360 min) to 23:00 (1380 min) -> 1020 total minutes
+    const startMin = 360;
+    const totalMin = 1020;
+
+    // Current Time
+    const now = new Date();
+    const currentMin = (now.getHours() * 60) + now.getMinutes();
+    const nowTextEl = document.getElementById('timeline-now-indicator-text');
+    if (nowTextEl) {
+        nowTextEl.textContent = `CURRENT TIME: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    // ONLY plot commitments with explicit scheduled times (due_at) that are not dropped
+    const scheduled = (commitments || [])
+        .filter(c => c.due_at && c.state !== 'DROPPED')
+        .sort((a, b) => new Date(a.due_at) - new Date(b.due_at));
+
+    if (scheduled.length === 0) {
+        track.innerHTML = `
+            <div id="timeline-empty-hint" class="w-full text-center font-mono text-[11px] text-white/30 uppercase">
+                // NO SCHEDULED TIME BLOCKS PLOTTED YET — ASK VĀK TO SCHEDULE YOUR TASKS
+            </div>
+        `;
+        return;
+    }
+
+    // Dual-lane stacking to prevent overlapping text/chips
+    const laneEnds = [0, 0];
+    let chipsHtml = '';
+
+    scheduled.forEach((c) => {
+        let blockStartMin = startMin;
+        try {
+            const d = new Date(c.due_at);
+            if (!isNaN(d.getTime())) {
+                blockStartMin = (d.getHours() * 60) + d.getMinutes();
+            }
+        } catch (e) {}
+
+        const duration = Math.max(20, c.effort_est_min || 30);
+        const blockEndMin = blockStartMin + duration;
+
+        // Determine lane to avoid collisions
+        let lane = 0;
+        if (blockStartMin < laneEnds[0]) {
+            lane = 1;
+            laneEnds[1] = Math.max(laneEnds[1], blockEndMin);
+        } else {
+            laneEnds[0] = blockEndMin;
+        }
+
+        // Clamp to timeline window (06:00 - 23:00)
+        const clampedStart = Math.max(startMin, Math.min(startMin + totalMin - 30, blockStartMin));
+        const leftPct = ((clampedStart - startMin) / totalMin) * 100;
+        const widthPct = Math.max(10, Math.min(30, (duration / totalMin) * 100));
+
+        let colorStyle = 'bg-electric-blue/25 border-electric-blue text-white shadow-sm shadow-electric-blue/20';
+        if (c.state === 'DONE') {
+            colorStyle = 'bg-status-green/25 border-status-green text-status-green';
+        } else if (c.state === 'MISSED' || c.state === 'DIAGNOSED') {
+            colorStyle = 'bg-amber-500/25 border-amber-500 text-amber-300';
+        }
+
+        const topStyle = lane === 1 ? 'top-[28px] h-[22px]' : 'top-[3px] h-[22px]';
+
+        chipsHtml += `
+            <div class="absolute ${topStyle} border px-2 py-0.5 flex items-center justify-between text-[10px] font-mono rounded-none overflow-hidden cursor-pointer transition-all hover:z-30 hover:scale-[1.02] ${colorStyle}"
+                 style="left: ${leftPct.toFixed(1)}%; width: ${widthPct.toFixed(1)}%;"
+                 title="${escapeHtml(c.text_en)} (${duration}m)">
+                <span class="truncate font-semibold tracking-tight">${escapeHtml(c.text_en)}</span>
+                <span class="text-[9px] opacity-80 ml-1.5 flex-shrink-0 font-mono">${duration}m</span>
+            </div>
+        `;
+    });
+
+    // Render NOW vertical line if within daytime window
+    let nowCursorHtml = '';
+    if (currentMin >= startMin && currentMin <= (startMin + totalMin)) {
+        const nowPct = ((currentMin - startMin) / totalMin) * 100;
+        nowCursorHtml = `
+            <div class="absolute top-0 bottom-0 z-40 pointer-events-none flex flex-col items-center" style="left: ${nowPct.toFixed(1)}%;">
+                <div class="w-2 h-2 rounded-full bg-red-500 shadow-md shadow-red-500/50 -mt-1"></div>
+                <div class="w-[2px] h-full bg-red-500/80"></div>
+            </div>
+        `;
+    }
+
+    track.innerHTML = chipsHtml + nowCursorHtml;
+}
+
+// ─────────────────────────────────────────────────────────────
+// EXPORT COMMITMENTS AS RFC 5545 .ICS FILE (§5)
+// ─────────────────────────────────────────────────────────────
+
+async function exportCommitmentsICS() {
+    const uid = getCurrentUserId();
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/calendar/ics?user_id=${encodeURIComponent(uid)}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const icsText = await resp.text();
+        if (!icsText || !icsText.includes('BEGIN:VEVENT')) {
+            alert("No scheduled time blocks found for today. Ask Vāk to schedule your day with specific times (e.g., '07:00 to 09:00: DSA').");
+            return;
+        }
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = `vak_schedule_${new Date().toISOString().split('T')[0]}.ics`;
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+        URL.revokeObjectURL(url);
+    } catch (err) {
+        alert("Failed to export calendar: " + err.message);
+    }
+}
+
+function filterCommitments(filterType) {
+    activeCommitmentFilter = filterType;
+    const filterButtons = document.querySelectorAll('#commitments-filter-group button');
+    filterButtons.forEach(btn => {
+        if (btn.textContent.trim() === filterType) {
+            btn.className = 'px-2.5 py-0.5 font-mono text-[10px] bg-electric-blue text-white uppercase border border-electric-blue';
+        } else {
+            btn.className = 'px-2.5 py-0.5 font-mono text-[10px] text-white/60 hover:text-white uppercase border border-white/10 hover:border-white/30 transition-all bg-black/40';
+        }
+    });
+    fetchAndRenderCommitments();
+}
+
+function renderCommitmentCard(c) {
+    const isDone = c.state === 'DONE';
+    const isMissed = c.state === 'MISSED' || c.state === 'DIAGNOSED';
+    const isSnoozed = c.state === 'SNOOZED';
+
+    let borderClass = 'border-l-4 border-electric-blue';
+    let statusBadgeClass = 'bg-electric-blue/20 text-electric-blue border-electric-blue/40';
+    let statusLabel = `[${c.state}]`;
+
+    if (isDone) {
+        borderClass = 'border-l-4 border-status-green';
+        statusBadgeClass = 'bg-status-green/20 text-status-green border-status-green/40';
+        statusLabel = '[DONE]';
+    } else if (isMissed) {
+        borderClass = 'border-l-4 border-amber-500';
+        statusBadgeClass = 'bg-amber-500/20 text-amber-400 border-amber-500/40';
+        statusLabel = c.miss_reason ? `[MISSED: ${c.miss_reason.toUpperCase()}]` : '[MISSED]';
+    } else if (isSnoozed) {
+        borderClass = 'border-l-4 border-white/40';
+        statusBadgeClass = 'bg-white/10 text-white/80 border-white/20';
+        statusLabel = `[DELAYED ${c.defer_count || 1}×]`;
+    }
+
+    let timeDisplay = '--:--';
+    if (c.due_at) {
+        try {
+            const d = new Date(c.due_at);
+            timeDisplay = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            timeDisplay = c.due_at;
+        }
+    }
+
+    return `
+        <div class="exact-card p-5 bg-black/80 border border-white/10 ${borderClass} flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all">
+            <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2 py-0.5 font-mono text-[9px] uppercase border ${statusBadgeClass} font-semibold">
+                        ${statusLabel}
+                    </span>
+                    <span class="font-mono text-[10px] text-white/40 uppercase">
+                        ${c.category ? c.category.toUpperCase() : 'OTHER'} · ${c.effort_est_min || 30} MIN
+                    </span>
+                    ${c.fallback_min_version ? `
+                        <span class="px-1.5 py-0.2 font-mono text-[9px] uppercase border border-electric-blue/30 text-electric-blue/90 bg-electric-blue/5">
+                            MIN WIN: ${escapeHtml(c.fallback_min_version)}
+                        </span>
+                    ` : ''}
+                </div>
+                <h3 class="font-['Manrope'] text-base font-normal text-white truncate max-w-2xl">
+                    ${escapeHtml(c.text_en)}
+                </h3>
+                ${c.quote_original ? `
+                    <p class="font-mono text-[10px] text-white/40 italic truncate max-w-xl">
+                        "${escapeHtml(c.quote_original)}"
+                    </p>
+                ` : ''}
+            </div>
+
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="text-right font-mono text-[10px] text-white/40 mr-2 hidden sm:block">
+                    <span>TIME: </span><span class="text-white">${timeDisplay}</span>
+                </div>
+                ${!isDone && c.state !== 'DROPPED' ? `
+                    <button class="px-3 py-1.5 border border-status-green/60 text-status-green hover:bg-status-green hover:text-white font-mono text-[10px] uppercase transition-all flex items-center gap-1 cursor-pointer bg-black/60" onclick="markCommitmentDone('${c.id}')">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                        <span>DONE</span>
+                    </button>
+                    <button class="px-3 py-1.5 border border-electric-blue/60 text-electric-blue hover:bg-electric-blue hover:text-white font-mono text-[10px] uppercase transition-all flex items-center gap-1 cursor-pointer bg-black/60" onclick="openTimeSetter('${c.id}', '${escapeQuote(c.text_en)}', '${c.due_at || ''}', ${c.defer_count || 0})">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>TIME SETTER</span>
+                    </button>
+                    <button class="px-3 py-1.5 border border-amber-500/60 text-amber-400 hover:bg-amber-500 hover:text-black font-mono text-[10px] uppercase transition-all flex items-center gap-1 cursor-pointer bg-black/60" onclick="openMissDiagnosis('${c.id}', '${escapeQuote(c.text_en)}')">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <span>MISSED</span>
+                    </button>
+                ` : `
+                    <span class="font-mono text-[10px] text-white/30 uppercase">[CLOSED]</span>
+                `}
+            </div>
+        </div>
+    `;
+}
+
+async function markCommitmentDone(id) {
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/commitments/${encodeURIComponent(id)}/transition`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                new_state: 'DONE',
+                event_type: 'done',
+                payload: { completed_at: new Date().toISOString() }
+            })
+        });
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || 'Failed to mark done');
+        }
+        await fetchAndRenderCommitments();
+    } catch (e) {
+        alert(`Error: ${e.message}`);
+    }
+}
+
+function refreshCommitments() {
+    fetchAndRenderCommitments();
+}
+
+// ─────────────────────────────────────────────────────────────
+// TIME SETTER MODAL LOGIC (§6)
+// ─────────────────────────────────────────────────────────────
+
+let currentTimeSetterOffset = 30;
+
+function openTimeSetter(commitmentId, title, currentDue, deferCount) {
+    const modal = document.getElementById('time-setter-modal');
+    if (!modal) return;
+    document.getElementById('time-setter-commitment-id').value = commitmentId;
+    document.getElementById('time-setter-task-title').textContent = title;
+
+    let displayTime = '--:--';
+    if (currentDue) {
+        try {
+            const d = new Date(currentDue);
+            displayTime = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+            displayTime = currentDue;
+        }
+    } else {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() + 30);
+        displayTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    document.getElementById('time-setter-current-time').textContent = displayTime;
+    document.getElementById('time-setter-defer-count').textContent = `DEFERRED: ${deferCount || 0}× (MAX 3)`;
+
+    setTimeSetterShiftMinutes(30);
+    modal.classList.add('active');
+}
+
+function closeTimeSetterModal() {
+    const modal = document.getElementById('time-setter-modal');
+    if (modal) modal.classList.remove('active');
+}
+
+function setTimeSetterShiftMinutes(mins) {
+    currentTimeSetterOffset = mins;
+    const input = document.getElementById('time-setter-minutes-input');
+    if (input) input.value = mins;
+
+    // Highlight preset chip
+    document.querySelectorAll('.time-shift-chip').forEach(btn => {
+        const text = btn.textContent;
+        if ((mins === 15 && text.includes('15 MIN')) ||
+            (mins === 30 && text.includes('30 MIN')) ||
+            (mins === 45 && text.includes('45 MIN')) ||
+            (mins === 60 && text.includes('1 HOUR')) ||
+            (mins === 120 && text.includes('2 HOURS'))) {
+            btn.className = 'time-shift-chip py-2 px-2 border border-electric-blue bg-electric-blue/20 font-mono text-[11px] text-white font-bold transition-all text-center cursor-pointer';
+        } else {
+            btn.className = 'time-shift-chip py-2 px-2 border border-white/15 hover:border-electric-blue font-mono text-[11px] text-white/80 hover:text-white hover:bg-electric-blue/10 transition-all text-center cursor-pointer';
+        }
+    });
+
+    // Update clock time input
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + mins);
+    const clockInput = document.getElementById('time-setter-clock-input');
+    if (clockInput) {
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        clockInput.value = `${hh}:${mm}`;
+    }
+}
+
+function adjustTimeSetterMinutes(delta) {
+    const current = parseInt(document.getElementById('time-setter-minutes-input').value || 30, 10);
+    const updated = Math.max(5, Math.min(480, current + delta));
+    setTimeSetterShiftMinutes(updated);
+}
+
+function syncTimeSetterFromMinutes() {
+    const val = parseInt(document.getElementById('time-setter-minutes-input').value || 30, 10);
+    setTimeSetterShiftMinutes(val);
+}
+
+function syncTimeSetterFromClock() {
+    const clock = document.getElementById('time-setter-clock-input').value;
+    if (!clock) return;
+    const [hh, mm] = clock.split(':').map(Number);
+    const target = new Date();
+    target.setHours(hh, mm, 0, 0);
+    let diffMs = target.getTime() - Date.now();
+    if (diffMs < 0) {
+        diffMs += 24 * 60 * 60 * 1000;
+    }
+    const diffMin = Math.round(diffMs / 60000);
+    currentTimeSetterOffset = diffMin;
+    document.getElementById('time-setter-minutes-input').value = diffMin;
+}
+
+function setTimeSetterPostpone(mode) {
+    const target = new Date();
+    target.setDate(target.getDate() + 1);
+    if (mode === 'tomorrow_morning') {
+        target.setHours(9, 0, 0, 0);
+    }
+    const clockInput = document.getElementById('time-setter-clock-input');
+    if (clockInput) {
+        const hh = String(target.getHours()).padStart(2, '0');
+        const mm = String(target.getMinutes()).padStart(2, '0');
+        clockInput.value = `${hh}:${mm}`;
+    }
+    const diffMin = Math.round((target.getTime() - Date.now()) / 60000);
+    currentTimeSetterOffset = diffMin;
+    document.getElementById('time-setter-minutes-input').value = diffMin;
+}
+
+function selectTimeSetterReason(reason) {
+    document.getElementById('time-setter-selected-reason').value = reason;
+    document.querySelectorAll('.reason-chip').forEach(chip => {
+        if (chip.getAttribute('onclick') && chip.getAttribute('onclick').includes(reason)) {
+            chip.className = 'reason-chip px-2.5 py-1 border border-electric-blue bg-electric-blue/20 font-mono text-[9px] text-white uppercase transition-all cursor-pointer font-bold';
+        } else {
+            chip.className = 'reason-chip px-2.5 py-1 border border-white/10 hover:border-white/20 font-mono text-[9px] text-white/60 uppercase transition-all bg-black/30 cursor-pointer';
+        }
+    });
+}
+
+async function applyTimeSetterShift() {
+    const commitmentId = document.getElementById('time-setter-commitment-id').value;
+    const minutes = currentTimeSetterOffset || 30;
+    const reason = document.getElementById('time-setter-selected-reason').value || 'user_delayed';
+    const applyBtn = document.getElementById('time-setter-apply-btn');
+
+    const newTarget = new Date(Date.now() + minutes * 60000);
+
+    try {
+        if (applyBtn) {
+            applyBtn.textContent = 'APPLYING SHIFT...';
+            applyBtn.disabled = true;
+        }
+
+        const resp = await fetch(`${API_URL}/api/v1/commitments/${encodeURIComponent(commitmentId)}/transition`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                new_state: 'SNOOZED',
+                event_type: 'snoozed',
+                payload: {
+                    shift_minutes: minutes,
+                    new_due_at: newTarget.toISOString(),
+                    reason: reason
+                },
+                force_defer: false
+            })
+        });
+
+        if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            throw new Error(err.detail || `Transition failed (${resp.status})`);
+        }
+
+        closeTimeSetterModal();
+        await fetchAndRenderCommitments();
+    } catch (err) {
+        alert(`Could not shift commitment: ${err.message}`);
+    } finally {
+        if (applyBtn) {
+            applyBtn.textContent = 'APPLY TIME SHIFT';
+            applyBtn.disabled = false;
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// MISS DIAGNOSIS MODAL LOGIC (§7, §12)
+// ─────────────────────────────────────────────────────────────
+
+function openMissDiagnosis(id, title) {
+    const modal = document.getElementById('miss-diagnosis-modal');
+    if (!modal) return;
+    document.getElementById('miss-commitment-id').value = id;
+    document.getElementById('miss-task-title').textContent = title;
+    modal.classList.add('active');
+}
+
+function closeMissDiagnosisModal() {
+    const modal = document.getElementById('miss-diagnosis-modal');
+    if (modal) modal.classList.remove('active');
+}
+
+function selectMissReason(reason, el) {
+    document.getElementById('selected-miss-reason').value = reason;
+    document.querySelectorAll('.miss-opt').forEach(btn => {
+        btn.className = 'miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer';
+        const titleEl = btn.querySelector('.font-bold');
+        if (titleEl) titleEl.className = 'font-bold text-white/90';
+    });
+    if (el) {
+        el.className = 'miss-opt p-2.5 border border-amber-500 bg-amber-500/10 text-left font-mono text-[11px] text-white cursor-pointer';
+        const titleEl = el.querySelector('.font-bold');
+        if (titleEl) titleEl.className = 'font-bold text-amber-400';
+    }
+}
+
+async function submitMissDiagnosis() {
+    const id = document.getElementById('miss-commitment-id').value;
+    const reason = document.getElementById('selected-miss-reason').value || 'too_big';
+
+    try {
+        // Step 1: transition to MISSED
+        await fetch(`${API_URL}/api/v1/commitments/${encodeURIComponent(id)}/transition`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                new_state: 'MISSED',
+                event_type: 'missed',
+                payload: { miss_reason: reason }
+            })
+        });
+
+        // Step 2: transition to DIAGNOSED
+        await fetch(`${API_URL}/api/v1/commitments/${encodeURIComponent(id)}/transition`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                new_state: 'DIAGNOSED',
+                event_type: 'diagnosed',
+                payload: { miss_reason: reason }
+            })
+        });
+
+        closeMissDiagnosisModal();
+        await fetchAndRenderCommitments();
+    } catch (e) {
+        alert(`Error diagnosing miss: ${e.message}`);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// EVENING CLOSEOUT MODAL LOGIC (§7)
+// ─────────────────────────────────────────────────────────────
+
+async function openCloseoutModal() {
+    const modal = document.getElementById('closeout-modal');
+    if (!modal) return;
+    modal.classList.add('active');
+
+    const container = document.getElementById('closeout-items-list');
+    const uid = getCurrentUserId();
+
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/commitments?user_id=${encodeURIComponent(uid)}`);
+        const data = await resp.json();
+        const list = data.commitments || [];
+
+        if (list.length === 0) {
+            container.innerHTML = `
+                <div class="p-6 border border-white/10 text-center font-mono text-xs text-white/50">
+                    // NO ACTIVE COMMITMENTS TO CLOSE OUT TODAY.
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = list.map(c => `
+            <div class="p-3.5 bg-black/60 border border-white/10 flex justify-between items-center gap-3" data-closeout-id="${c.id}">
+                <div class="min-w-0">
+                    <span class="font-mono text-[9px] text-white/40 uppercase">${c.category} · ${c.effort_est_min || 30} min</span>
+                    <div class="font-['Manrope'] text-sm text-white truncate">${escapeHtml(c.text_en)}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select class="closeout-status-select bg-black border border-white/20 text-white font-mono text-xs px-2 py-1">
+                        <option value="done" ${c.state === 'DONE' ? 'selected' : ''}>DONE</option>
+                        <option value="missed" ${c.state === 'MISSED' || c.state === 'DIAGNOSED' ? 'selected' : ''}>MISSED</option>
+                        <option value="deferred" ${c.state === 'SNOOZED' ? 'selected' : ''}>DEFERRED</option>
+                    </select>
+                </div>
+            </div>
+        `).join('');
+    } catch (err) {
+        container.innerHTML = `<div class="p-4 text-red-400 font-mono text-xs">${err.message}</div>`;
+    }
+}
+
+function closeCloseoutModal() {
+    const modal = document.getElementById('closeout-modal');
+    if (modal) modal.classList.remove('active');
+}
+
+async function completeCloseout() {
+    const uid = getCurrentUserId();
+    const rows = document.querySelectorAll('[data-closeout-id]');
+    const reviews = [];
+
+    rows.forEach(r => {
+        const id = r.getAttribute('data-closeout-id');
+        const sel = r.querySelector('.closeout-status-select');
+        const status = sel ? sel.value : 'done';
+        reviews.push({
+            commitment_id: id,
+            status: status,
+            actual_duration_min: 30,
+            miss_reason: status === 'missed' ? 'too_big' : null
+        });
+    });
+
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/closeout`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: uid,
+                reviews: reviews
+            })
+        });
+
+        if (!resp.ok) throw new Error(`Closeout error (${resp.status})`);
+        const result = await resp.json();
+        alert(`[EVENING CLOSEOUT COMPLETED]\nKept: ${result.summary ? result.summary.kept_commitments : 0} / Total: ${result.summary ? result.summary.total_commitments : 0}\nSay-Do Rate: ${result.summary ? Math.round(result.summary.say_do_rate * 100) : 100}%\nCapacity calibrated for tomorrow.`);
+        closeCloseoutModal();
+        await fetchAndRenderCommitments();
+    } catch (e) {
+        alert(`Could not complete closeout: ${e.message}`);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// CALENDAR SYNC (§5)
+// ─────────────────────────────────────────────────────────────
+
+async function triggerCalendarSync() {
+    const uid = getCurrentUserId();
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/calendar/sync`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: uid })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const count = data.synced_count || 0;
+        if (data.primary_google_calendar_link) {
+            window.open(data.primary_google_calendar_link, '_blank');
+        }
+        alert(`[CALENDAR SYNC SUCCESS]\nSynchronized ${count} focus blocks to "Vāk Commitments" calendar.\nDirect Google Calendar block opened.`);
+        await fetchAndRenderCommitments();
+    } catch (err) {
+        alert(`Calendar Sync Error: ${err.message}`);
+    }
+}
+
+async function triggerNotionSync() {
+    const uid = getCurrentUserId();
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/notion/sync`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: uid, session_id: currentSessionId })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        if (data.url) {
+            window.open(data.url, '_blank');
+            alert(`[NOTION SYNC SUCCESS]\nPage created in Notion workspace: ${data.url}`);
+        } else {
+            alert(`[NOTION EXPORT SUCCESS]\nSaved structured session note to local cache:\n${data.local_file || 'Saved'}`);
+        }
+    } catch (err) {
+        alert(`Notion Sync Error: ${err.message}`);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// LONGITUDINAL INTELLIGENCE DATA LOADER (§8, §14)
+// ─────────────────────────────────────────────────────────────
+
+async function loadIntelligenceData() {
+    const uid = getCurrentUserId();
+
+    try {
+        const [profileResp, reportResp] = await Promise.all([
+            fetch(`${API_URL}/api/v1/analytics/profile?user_id=${encodeURIComponent(uid)}`).catch(() => null),
+            fetch(`${API_URL}/api/v1/analytics/weekly_report?user_id=${encodeURIComponent(uid)}`).catch(() => null)
+        ]);
+
+        let profile = null;
+        if (profileResp && profileResp.ok) {
+            profile = await profileResp.json();
+        }
+
+        let report = null;
+        if (reportResp && reportResp.ok) {
+            report = await reportResp.json();
+        }
+
+        const hasSessions = report && report.total_commitments > 0;
+        const elSayDoNum = document.getElementById('intel-say-do-num');
+        const elSayDoBar = document.getElementById('intel-say-do-bar');
+        if (hasSessions) {
+            const sayDoPct = Math.round(report.say_do_rate_pct || 0);
+            if (elSayDoNum) elSayDoNum.textContent = `${sayDoPct}%`;
+            if (elSayDoBar) elSayDoBar.style.width = `${sayDoPct}%`;
+        } else {
+            if (elSayDoNum) elSayDoNum.textContent = `CALIBRATING`;
+            if (elSayDoBar) elSayDoBar.style.width = `15%`;
+        }
+
+        const cap = (profile && profile.capacity_p50_minutes) || 75;
+        const elCapNum = document.getElementById('intel-capacity-num');
+        if (elCapNum) elCapNum.textContent = `${cap} Min`;
+
+        let chronoText = '09:00 - 12:00';
+        if (profile && Array.isArray(profile.peak_window_hours) && profile.peak_window_hours.length === 2) {
+            const h1 = String(profile.peak_window_hours[0]).padStart(2, '0');
+            const h2 = String(profile.peak_window_hours[1]).padStart(2, '0');
+            chronoText = `${h1}:00 - ${h2}:00`;
+        }
+        const elChrono = document.getElementById('intel-chronotype-window');
+        if (elChrono) elChrono.textContent = chronoText;
+
+        const misses = (report && report.never_miss_twice_saves != null) ? report.never_miss_twice_saves : 0;
+        const elMisses = document.getElementById('intel-guardrail-status');
+        if (elMisses) elMisses.textContent = `${misses} Misses`;
+
+        // Populate Verbatim Spoken Receipts Ledger
+        const receiptsContainer = document.getElementById('intel-receipts-container');
+        if (receiptsContainer) {
+            const commResp = await fetch(`${API_URL}/api/v1/commitments?user_id=${encodeURIComponent(uid)}`);
+            if (commResp.ok) {
+                const commData = await commResp.json();
+                const list = commData.commitments || [];
+                if (list.length > 0) {
+                    receiptsContainer.innerHTML = list.map(c => `
+                        <div class="exact-card p-5 bg-black/80 border border-white/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div class="space-y-1 max-w-2xl">
+                                <div class="flex items-center gap-2 font-mono text-[9px] uppercase text-white/40">
+                                    <span class="text-electric-blue">// VERBATIM_SPOKEN_RECORD</span>
+                                    <span>·</span>
+                                    <span>${c.created_at ? new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'TODAY'}</span>
+                                    <span>·</span>
+                                    <span class="text-white/60">${c.category ? c.category.toUpperCase() : 'GENERAL'}</span>
+                                </div>
+                                <div class="font-['Manrope'] text-sm text-white/90 italic">
+                                    "${escapeHtml(c.quote_original || c.text_en)}"
+                                </div>
+                                <div class="font-mono text-[11px] text-white/60">
+                                    STRUCTURED: <span class="text-white">${escapeHtml(c.text_en)}</span> (${c.effort_est_min || 30} min focus block)
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 font-mono text-[10px] flex-shrink-0">
+                                <span class="px-2.5 py-1 ${c.state === 'DONE' ? 'bg-status-green/20 text-status-green border border-status-green/40' : c.state === 'SNOOZED' ? 'bg-white/10 text-white/80 border border-white/20' : c.state === 'MISSED' || c.state === 'DIAGNOSED' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40' : 'bg-electric-blue/20 text-electric-blue border border-electric-blue/40'} font-bold">
+                                    [${c.state}]
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    receiptsContainer.innerHTML = `
+                        <div class="p-8 border border-white/10 text-center font-mono text-xs text-white/40 uppercase bg-black/40">
+                            // NO SPOKEN PROMISES LOGGED YET. SPEAK IN THE TERMINAL TO CREATE YOUR FIRST RECEIPT.
+                        </div>
+                    `;
+                }
+            }
+        }
+    } catch (err) {
+        console.warn('Error loading intelligence data:', err);
+    }
+}
+
+// Window global bindings for HTML handlers
+window.fetchAndRenderCommitments = fetchAndRenderCommitments;
+window.refreshCommitments = refreshCommitments;
+window.markCommitmentDone = markCommitmentDone;
+window.exportCommitmentsICS = exportCommitmentsICS;
+window.filterCommitments = filterCommitments;
+window.openTimeSetter = openTimeSetter;
+window.closeTimeSetterModal = closeTimeSetterModal;
+window.setTimeSetterShiftMinutes = setTimeSetterShiftMinutes;
+window.adjustTimeSetterMinutes = adjustTimeSetterMinutes;
+window.syncTimeSetterFromMinutes = syncTimeSetterFromMinutes;
+window.syncTimeSetterFromClock = syncTimeSetterFromClock;
+window.setTimeSetterPostpone = setTimeSetterPostpone;
+window.selectTimeSetterReason = selectTimeSetterReason;
+window.applyTimeSetterShift = applyTimeSetterShift;
+window.openMissDiagnosis = openMissDiagnosis;
+window.closeMissDiagnosisModal = closeMissDiagnosisModal;
+window.selectMissReason = selectMissReason;
+window.submitMissDiagnosis = submitMissDiagnosis;
+window.openCloseoutModal = openCloseoutModal;
+window.closeCloseoutModal = closeCloseoutModal;
+window.completeCloseout = completeCloseout;
+window.triggerCalendarSync = triggerCalendarSync;
+window.triggerNotionSync = triggerNotionSync;
+window.loadIntelligenceData = loadIntelligenceData;
+
+// Initial load
+fetchAndRenderCommitments();
 loadVault();
 const activeView = document.querySelector('.view-content.active');
 if (activeView && activeView.id === 'view-chat') {
     connectWS();
 }
+
 
 

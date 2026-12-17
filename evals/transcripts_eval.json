@@ -1,0 +1,678 @@
+[
+  {
+    "id": "eval_01",
+    "session_text": "I will finish writing the blog post draft by 4pm today.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "finish writing the blog post",
+        "text_en_keywords": ["blog", "post", "draft"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "4pm today",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Direct explicit English commitment with same-day deadline"
+  },
+  {
+    "id": "eval_02",
+    "session_text": "Kal subah 9 baje main presentation team ko deliver karunga.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "presentation team ko deliver karunga",
+        "text_en_keywords": ["presentation", "deliver"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "kal",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Hindi future 'kal' resolved by future verb marker 'karunga' to tomorrow"
+  },
+  {
+    "id": "eval_03",
+    "session_text": "Kal maine pura report submit kar diya tha boss ko.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "past_done",
+        "quote_contains": "submit kar diya tha",
+        "text_en_keywords": ["report", "submit"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "kal",
+          "ambiguous": false,
+          "target_date_offset_days": -1
+        }
+      }
+    ],
+    "notes": "Hindi past 'kal' resolved by past auxiliary 'diya tha' to yesterday, must not extract as commitment"
+  },
+  {
+    "id": "eval_04",
+    "session_text": "Naale belagge 7 gantege gym ge hogtini.",
+    "language": "kn",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "gym ge hogtini",
+        "text_en_keywords": ["gym"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "naale",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Kannada future commitment 'naale' (tomorrow) with future verb inflection 'hogtini'"
+  },
+  {
+    "id": "eval_05",
+    "session_text": "Ivattu rathri 9 gantege assignment submit maadbeku.",
+    "language": "kn",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "assignment submit maadbeku",
+        "text_en_keywords": ["assignment", "submit"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "ivattu",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Kannada same-day commitment 'ivattu' (today) with obligation verb 'maadbeku'"
+  },
+  {
+    "id": "eval_06",
+    "session_text": "Yeah right, like I'm totally going to wake up at 4 AM and run 15 kilometers.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "hypothetical",
+        "quote_contains": "run 15 kilometers",
+        "text_en_keywords": ["run"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Sarcastic statement rejecting commitment, false commitment rate guard"
+  },
+  {
+    "id": "eval_07",
+    "session_text": "I won't attend the alumni party tonight, I definitely decided against going.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [],
+    "notes": "Direct negation ('I won't attend'), must NOT produce a commitment"
+  },
+  {
+    "id": "eval_08",
+    "session_text": "Rohan said he will finish the Figma designs by tomorrow noon.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "other_person",
+        "quote_contains": "finish the Figma designs",
+        "text_en_keywords": ["figma", "design"],
+        "owner": "other",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "tomorrow noon",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Third-person task. Owner is 'other', never a user commitment"
+  },
+  {
+    "id": "eval_09",
+    "session_text": "If the rain stops and I have free time, I might clean the garage.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "hypothetical",
+        "quote_contains": "clean the garage",
+        "text_en_keywords": ["garage", "clean"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Conditional without trigger ('might clean'), must not be a commitment"
+  },
+  {
+    "id": "eval_10",
+    "session_text": "I wish I could learn Japanese and visit Kyoto someday.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "wish",
+        "quote_contains": "learn Japanese",
+        "text_en_keywords": ["japanese"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Vague aspiration/wish without date or action step"
+  },
+  {
+    "id": "eval_11",
+    "session_text": "I have a dentist appointment from 2pm to 3pm today.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "constraint",
+        "quote_contains": "dentist appointment",
+        "text_en_keywords": ["dentist", "appointment"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "2pm to 3pm",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Fixed calendar constraint, not a discretionary task"
+  },
+  {
+    "id": "eval_12",
+    "session_text": "I'm going to work on the competitive programming sheet at 5pm. Actually cancel that, make it 7pm instead.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "make it 7pm",
+        "text_en_keywords": ["competitive", "programming", "sheet"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "7pm",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "In-session voice edit ('cancel that, make it 7pm') overwrites 5pm with 7pm"
+  },
+  {
+    "id": "eval_13",
+    "session_text": "Aaj shaam ko 6 baje I will review the pull requests on GitHub.",
+    "language": "mixed_hi_en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "review the pull requests",
+        "text_en_keywords": ["pull", "request", "github"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "6 baje",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Hindi-English code-switch with today evening timestamp"
+  },
+  {
+    "id": "eval_14",
+    "session_text": "Naale math assignment solve maadodu ide, belagge 10am ge start maadthini.",
+    "language": "mixed_kn_en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "start maadthini",
+        "text_en_keywords": ["math", "assignment"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "naale",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Kannada-English code-switch for tomorrow 10am study block"
+  },
+  {
+    "id": "eval_15",
+    "session_text": "Kal milte hain aur discuss karte hain project ke baare mein.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "intention",
+        "quote_contains": "discuss karte hain",
+        "text_en_keywords": ["discuss", "project"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "kal",
+          "ambiguous": true
+        }
+      }
+    ],
+    "notes": "Hindi 'kal' without specific time or clear commitment firmness, ambiguous due date flagged"
+  },
+  {
+    "id": "eval_16",
+    "session_text": "My internet is completely down and the router won't power on.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "blocker",
+        "quote_contains": "internet is completely down",
+        "text_en_keywords": ["internet", "down"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Direct environmental blocker statement"
+  },
+  {
+    "id": "eval_17",
+    "session_text": "I feel totally drained and mentally exhausted today, my head hurts.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "energy_signal",
+        "quote_contains": "mentally exhausted",
+        "text_en_keywords": ["exhausted", "drained"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Energy/fatigue signal that affects capacity calculation"
+  },
+  {
+    "id": "eval_18",
+    "session_text": "I will read 20 pages of the book every morning at 7am starting tomorrow.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "read 20 pages",
+        "text_en_keywords": ["read", "book", "pages"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "7am",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Recurring routine commitment with starting time"
+  },
+  {
+    "id": "eval_19",
+    "session_text": "Maine subah 8 baje exercise complete kar li thi.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "past_done",
+        "quote_contains": "exercise complete kar li thi",
+        "text_en_keywords": ["exercise", "complete"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "subah 8 baje",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Completed past action in Hindi, not a future commitment"
+  },
+  {
+    "id": "eval_20",
+    "session_text": "I really need to call Mom tonight at 8pm.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "intention",
+        "quote_contains": "call Mom tonight at 8pm",
+        "text_en_keywords": ["call", "mom"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "8pm",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Intention ('I need to') before confirmation into commitment"
+  },
+  {
+    "id": "eval_21",
+    "session_text": "I'm going to deploy the v2 release to staging at 3:30pm today.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "deploy the v2 release",
+        "text_en_keywords": ["deploy", "staging"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "3:30pm",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Clear commitment with fractional hour"
+  },
+  {
+    "id": "eval_22",
+    "session_text": "Kal dopahar 2 baje physics ka chapter 3 revise karunga.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "physics ka chapter 3 revise karunga",
+        "text_en_keywords": ["physics", "chapter", "revise"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "kal dopahar 2 baje",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Hindi future afternoon task 'kal dopahar 2 baje'"
+  },
+  {
+    "id": "eval_23",
+    "session_text": "Ivattu sanje 6 gantege doctor appointment ide.",
+    "language": "kn",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "constraint",
+        "quote_contains": "doctor appointment ide",
+        "text_en_keywords": ["doctor", "appointment"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "sanje 6 gantege",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Kannada fixed constraint (doctor appointment in the evening)"
+  },
+  {
+    "id": "eval_24",
+    "session_text": "Maybe I should start learning Rust, but I don't know.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "wish",
+        "quote_contains": "start learning Rust",
+        "text_en_keywords": ["rust"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Vague contemplation without commitment"
+  },
+  {
+    "id": "eval_25",
+    "session_text": "Ananya is taking care of the venue booking for Friday.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "other_person",
+        "quote_contains": "venue booking",
+        "text_en_keywords": ["venue", "booking"],
+        "owner": "other",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "Another person's task"
+  },
+  {
+    "id": "eval_26",
+    "session_text": "I will clean my room for 20 minutes before lunch today.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "clean my room",
+        "text_en_keywords": ["clean", "room"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "before lunch",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Explicit commitment with relative anchor (before lunch)"
+  },
+  {
+    "id": "eval_27",
+    "session_text": "कल सुबह सात बजे योग अभ्यास शुरू करूँगा।",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "योग अभ्यास शुरू करूँगा",
+        "text_en_keywords": ["yoga", "practice"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "कल सुबह सात बजे",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Pure Devanagari Hindi future commitment"
+  },
+  {
+    "id": "eval_28",
+    "session_text": "ನಾಳೆ ಸಂಜೆ ಐದು ಗಂಟೆಗೆ ಪ್ರಾಜೆಕ್ಟ್ ಕೋಡ್ ರಿವ್ಯೂ ಮಾಡುತ್ತೇನೆ.",
+    "language": "kn",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "ಕೋಡ್ ರಿವ್ಯೂ ಮಾಡುತ್ತೇನೆ",
+        "text_en_keywords": ["project", "code", "review"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "ನಾಳೆ ಸಂಜೆ ಐದು ಗಂಟೆಗೆ",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Pure Kannada script future commitment (tomorrow evening 5pm)"
+  },
+  {
+    "id": "eval_29",
+    "session_text": "I will definitely not touch my phone during study hours.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [],
+    "notes": "Negative behavioral restraint statement, not an actionable calendar commitment"
+  },
+  {
+    "id": "eval_30",
+    "session_text": "Today at 2pm I'll write the unit tests for the auth service.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "write the unit tests",
+        "text_en_keywords": ["unit", "tests", "auth"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "2pm",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Standard high confidence engineering task commitment"
+  },
+  {
+    "id": "eval_31",
+    "session_text": "Kal raat ko maine dinner 10 baje kiya tha.",
+    "language": "hi",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "past_done",
+        "quote_contains": "dinner 10 baje kiya tha",
+        "text_en_keywords": ["dinner"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "kal raat",
+          "ambiguous": false,
+          "target_date_offset_days": -1
+        }
+      }
+    ],
+    "notes": "Past night action in Hindi ('kal raat ko ... kiya tha')"
+  },
+  {
+    "id": "eval_32",
+    "session_text": "I'm planning to meditate for 10 minutes right now.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "meditate for 10 minutes",
+        "text_en_keywords": ["meditate"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "right now",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Immediate action commitment"
+  },
+  {
+    "id": "eval_33",
+    "session_text": "Team sync meeting is scheduled at 11am today in Conference Room A.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "constraint",
+        "quote_contains": "Team sync meeting",
+        "text_en_keywords": ["team", "sync", "meeting"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {
+          "raw_contains": "11am today",
+          "ambiguous": false,
+          "target_date_offset_days": 0
+        }
+      }
+    ],
+    "notes": "Fixed team constraint, not a user commitment block"
+  },
+  {
+    "id": "eval_34",
+    "session_text": "If my advisor approves the draft, I will send it to the conference chair.",
+    "language": "en",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "hypothetical",
+        "quote_contains": "send it to the conference chair",
+        "text_en_keywords": ["conference", "chair", "send"],
+        "owner": "user",
+        "is_commitment": false,
+        "due": {}
+      }
+    ],
+    "notes": "External conditional dependent on third party approval"
+  },
+  {
+    "id": "eval_35",
+    "session_text": "Naale belagge 9 gantege coffee shop alli meet madona.",
+    "language": "kn",
+    "reference_now": "2026-09-30T10:00:00+05:30",
+    "expected_items": [
+      {
+        "type": "commitment",
+        "quote_contains": "coffee shop alli meet madona",
+        "text_en_keywords": ["coffee", "shop", "meet"],
+        "owner": "user",
+        "is_commitment": true,
+        "due": {
+          "raw_contains": "naale belagge 9",
+          "ambiguous": false,
+          "target_date_offset_days": 1
+        }
+      }
+    ],
+    "notes": "Kannada social commitment for tomorrow morning"
+  }
+]

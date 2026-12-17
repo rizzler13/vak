@@ -43,7 +43,7 @@ class GroqClient:
             messages=messages,
             stream=True,
             temperature=0.7,
-            max_tokens=256,  # Keep responses short — this is voice
+            max_tokens=1024,  # Ample token headroom for Indic/multilingual tokenization without mid-sentence cut-offs
         )
 
         async for chunk in stream:
