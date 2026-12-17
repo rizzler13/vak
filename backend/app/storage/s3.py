@@ -511,3 +511,98 @@ class S3HistoryStore:
         else:
             await loop.run_in_executor(None, self._save_report_local, session_id, report, user_id)
 
+    # ── User Data Sovereignty (DPDP Act 2023) ──
+
+    def _export_user_data_sync(self, user_id: str) -> dict:
+        """Synchronously collect all sessions, insights, and reports for a given user."""
+        from datetime import datetime, timezone
+        export_data = {
+            "user_id": user_id,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "sessions": [],
+            "insights": {},
+            "reports": []
+        }
+
+        # 1. Insights
+        insights = self._load_insights_sync(user_id) if self.enabled else self._load_insights_local(user_id)
+        export_data["insights"] = insights
+
+        # 2. Sessions
+        session_list = self._list_sessions_sync(user_id) if self.enabled else self._list_sessions_local(user_id)
+        for s in session_list:
+            sid = s.get("session_id")
+            if not sid:
+                continue
+            history = self._load_history_sync(sid, user_id) if self.enabled else self._load_history_local(sid, user_id)
+            report = self._load_report_sync(sid, user_id) if self.enabled else self._load_report_local(sid, user_id)
+            export_data["sessions"].append({
+                "session_id": sid,
+                "title": s.get("title", ""),
+                "last_modified": s.get("last_modified", ""),
+                "history": history
+            })
+            if report:
+                export_data["reports"].append({
+                    "session_id": sid,
+                    "report": report
+                })
+
+        return export_data
+
+    async def export_user_data(self, user_id: str) -> dict:
+        """Asynchronously export all stored data for user."""
+        loop = asyncio.get_running_loop()
+        if self.enabled:
+            return await loop.run_in_executor(self.executor, self._export_user_data_sync, user_id)
+        else:
+            return await loop.run_in_executor(None, self._export_user_data_sync, user_id)
+
+    def _delete_user_data_sync(self, user_id: str) -> bool:
+        """Synchronously delete all user data from S3 and local disk."""
+        import shutil
+        if not user_id or user_id in ("default", "anonymous"):
+            return False
+
+        # S3 Deletion
+        if self.enabled and self.s3_client:
+            try:
+                user_prefix = f"{self.prefix}users/{user_id}/"
+                paginator = self.s3_client.get_paginator('list_objects_v2')
+                pages = paginator.paginate(Bucket=self.bucket_name, Prefix=user_prefix)
+                delete_keys = []
+                for page in pages:
+                    for obj in page.get('Contents', []):
+                        delete_keys.append({'Key': obj['Key']})
+
+                if delete_keys:
+                    # S3 delete_objects max 1000 keys per call
+                    for i in range(0, len(delete_keys), 1000):
+                        batch = delete_keys[i:i+1000]
+                        self.s3_client.delete_objects(
+                            Bucket=self.bucket_name,
+                            Delete={'Objects': batch}
+                        )
+                logger.info(f"Purged {len(delete_keys)} S3 objects for user {user_id}")
+            except Exception as e:
+                logger.error(f"Error purging S3 data for user {user_id}: {e}", exc_info=True)
+
+        # Local Deletion
+        for base_dir in [self.sessions_dir, self.insights_dir, self.reports_dir]:
+            user_dir = base_dir / user_id
+            if user_dir.exists() and user_dir.is_dir():
+                try:
+                    shutil.rmtree(user_dir)
+                except Exception as e:
+                    logger.error(f"Error removing local directory {user_dir}: {e}")
+
+        return True
+
+    async def delete_user_data(self, user_id: str) -> bool:
+        """Asynchronously purge all stored data for user."""
+        loop = asyncio.get_running_loop()
+        if self.enabled:
+            return await loop.run_in_executor(self.executor, self._delete_user_data_sync, user_id)
+        else:
+            return await loop.run_in_executor(None, self._delete_user_data_sync, user_id)
+

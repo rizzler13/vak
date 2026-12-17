@@ -18,3 +18,8 @@ backend/data/reports/
 # ── OS ──
 .DS_Store
 Thumbs.db
+backend/data/*.db
+backend/data/*.db-*
+backend/data/notion_notes/
+dist_web/
+.pytest_cache/

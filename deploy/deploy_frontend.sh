@@ -8,7 +8,7 @@ set -euo pipefail
 BUCKET_NAME="${1:-vak-frontend}"
 DISTRIBUTION_ID="${2:-}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-FRONTEND_DIR="$SCRIPT_DIR/../web_test"
+DIST_DIR="$SCRIPT_DIR/../dist_web"
 
 # Load credentials from .env if present
 if [ -f "$SCRIPT_DIR/../.env" ]; then
@@ -22,20 +22,23 @@ aws() {
     python3 -m awscli "$@"
 }
 
+# ── 0. Build production bundle (strips localhost bypass) ──
+echo ">>> Building sanitized production bundle..."
+python3 "$SCRIPT_DIR/build_frontend.py" --prod --src "web_test" --out "dist_web"
+
 echo "═══ Deploying vāk frontend ═══"
-echo "  Source:  $FRONTEND_DIR"
+echo "  Source:  $DIST_DIR"
 echo "  Bucket:  s3://$BUCKET_NAME"
 
 # ── 1. Sync frontend files to S3 ──
 echo ">>> Syncing files to S3..."
-aws s3 sync "$FRONTEND_DIR" "s3://$BUCKET_NAME" \
+aws s3 sync "$DIST_DIR" "s3://$BUCKET_NAME" \
     --delete \
     --cache-control "public, max-age=31536000" \
-    --exclude "*.html" \
-    --exclude "check_html.py"
+    --exclude "*.html"
 
 # HTML files — short cache for faster updates
-aws s3 sync "$FRONTEND_DIR" "s3://$BUCKET_NAME" \
+aws s3 sync "$DIST_DIR" "s3://$BUCKET_NAME" \
     --cache-control "public, max-age=300" \
     --exclude "*" \
     --include "*.html"

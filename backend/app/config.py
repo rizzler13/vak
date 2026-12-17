@@ -71,7 +71,25 @@ class Settings(BaseSettings):
     firebase_api_key: str = ""
     firebase_auth_domain: str = "project-vak.firebaseapp.com"
     firebase_messaging_sender_id: str = "953057699349"
-    firebase_measurement_id: str = "G-NLEF91M6S1"
+    firebase_measurement_id: str = ""
+    # --- Telegram Bot & Messaging ---
+    telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""
+
+    # --- Google Calendar ---
+    google_calendar_credentials_json: str = ""
+    google_calendar_token_json: str = ""
+
+    # --- Notion Integration ---
+    notion_api_key: str = ""
+    notion_database_id: str = ""
+    notion_page_id: str = ""
+
+    # --- Tunable Policies (§7, §11, §14) ---
+    nudge_max_daily_events: int = 2  # Max event nudges/day (TUNABLE §7)
+    audio_retention_days: int = 0    # Ephemeral 0-day retention default (TUNABLE §11)
+    daily_cost_ceiling_usd: float = 0.10  # Max daily token cost ceiling per user (TUNABLE §14)
+    tele_manas_helpline: str = "14416"    # India Tele-MANAS toll-free crisis helpline (§11)
 
     def validate_keys(self) -> dict[str, bool]:
         """Check which API keys are configured."""
@@ -81,6 +99,9 @@ class Settings(BaseSettings):
             "cartesia": bool(self.cartesia_api_key),
             "cerebras": bool(self.cerebras_api_key),
             "openrouter": bool(self.openrouter_api_key),
+            "telegram": bool(self.telegram_bot_token),
+            "google_calendar": bool(self.google_calendar_token_json or self.google_calendar_credentials_json),
+            "notion": bool(self.notion_api_key),
             "aws": bool((self.aws_access_key_id and self.aws_secret_access_key) or (self.environment == "production" and self.aws_s3_bucket)),
         }
 

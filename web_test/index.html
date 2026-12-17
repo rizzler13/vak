@@ -8,7 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <link href="https://fonts.googleapis.com" rel="preconnect">
     <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
     <script id="tailwind-config">
         tailwind.config = {
@@ -79,8 +79,8 @@
                         "margin-mobile": "16px",
                         "gutter": "24px",
                         "unit": "4px",
-                        "margin-desktop": "64px",
-                        "container-max": "1200px"
+                        "margin-desktop": "48px",
+                        "container-max": "1440px"
                     },
                     "fontFamily": {
                         "body-md": ["Manrope"],
@@ -106,6 +106,7 @@
     </script>
     <style>
         body {
+            font-family: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: #000000 !important;
             color: #ffffff;
             -webkit-font-smoothing: antialiased;
@@ -304,15 +305,16 @@
         <img alt="VĀK Logo" class="h-14 md:h-20 w-auto object-contain transition-all hover:scale-[1.02]" src="logo.png">
     </div>
     <nav class="hidden md:flex gap-8">
-        <button id="nav-home" class="text-electric-blue font-bold border-b-2 border-electric-blue pb-1 font-label-mono-sm text-label-mono-sm uppercase transition-all duration-300" onclick="switchView('home')">STATIONS</button>
-        <button id="nav-about" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300" onclick="switchView('about')">ABOUT</button>
-        <button id="nav-chat" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300" onclick="enterTerminal()">TERMINAL</button>
-        <button id="nav-report" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300" onclick="openReport()">REPORT</button>
+        <button id="nav-home" class="text-electric-blue font-bold border-b-2 border-electric-blue pb-1 font-label-mono-sm text-label-mono-sm uppercase transition-all duration-300 cursor-pointer" onclick="switchView('home')">TODAY</button>
+        <button id="nav-chat" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer" onclick="enterTerminal()">TERMINAL</button>
+        <button id="nav-intelligence" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer" onclick="switchView('intelligence')">INTELLIGENCE</button>
+        <button id="nav-about" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer" onclick="switchView('about')">ABOUT</button>
+        <button id="nav-privacy" class="text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer" onclick="switchView('privacy')">PRIVACY & DATA</button>
     </nav>
     <div id="auth-header-container" class="flex items-center gap-3">
         <!-- Logged Out State -->
-        <button id="header-signin-btn" class="border border-electric-blue/40 text-electric-blue px-3 py-1.5 font-label-mono-sm text-label-mono-sm uppercase hover:bg-electric-blue hover:text-white transition-all duration-300 flex items-center gap-1.5 bg-black/40" onclick="openAuthModal()">
-            <span class="material-symbols-outlined text-[15px]">lock_open</span>
+        <button id="header-signin-btn" class="border border-electric-blue/40 text-electric-blue px-3 py-1.5 font-label-mono-sm text-label-mono-sm uppercase hover:bg-electric-blue hover:text-white transition-all duration-300 flex items-center gap-1.5 bg-black/40 cursor-pointer" onclick="openAuthModal()">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             <span>SIGN IN</span>
         </button>
         <!-- Logged In State -->
@@ -324,18 +326,18 @@
                 <span id="user-display-name" class="font-label-mono-xs text-[10px] text-white/90 max-w-[100px] md:max-w-[150px] truncate">User</span>
                 <span id="user-auth-badge" class="font-label-mono-xs text-[8px] text-status-green uppercase font-mono leading-none">// AUTHENTICATED</span>
             </div>
-            <button id="header-signout-btn" title="Sign Out" class="ml-1 text-white/40 hover:text-red-400 transition-colors p-1 flex items-center" onclick="signOutUser()">
-                <span class="material-symbols-outlined text-[15px]">logout</span>
+            <button id="header-signout-btn" title="Sign Out" class="ml-1 text-white/40 hover:text-red-400 transition-colors p-1 flex items-center cursor-pointer" onclick="signOutUser()">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             </button>
         </div>
-        <button id="header-action-btn" class="bg-electric-blue text-white px-4 md:px-5 py-2 font-label-mono-sm text-label-mono-sm uppercase hover:bg-white hover:text-electric-blue transition-all duration-300 border border-electric-blue" onclick="enterTerminal()">START CONVERSATION</button>
+        <button id="header-action-btn" class="bg-electric-blue text-white px-4 md:px-5 py-2 font-label-mono-sm text-label-mono-sm uppercase hover:bg-white hover:text-electric-blue transition-all duration-300 border border-electric-blue cursor-pointer" onclick="enterTerminal()">START CONVERSATION</button>
     </div>
 </header>
 
 <!-- Main Canvas Container -->
-<main class="relative flex flex-col pt-6 md:pt-8 px-4 md:px-margin-desktop pb-6 max-w-container-max w-full mx-auto">
-    <!-- Framing HUD Brackets - Fixed Viewport Frame (Triplespeed Inspired) -->
-    <div id="hud-frame" class="pointer-events-none fixed inset-x-3 sm:inset-x-6 md:inset-x-8 top-16 sm:top-20 md:top-24 bottom-3 sm:bottom-6 z-10">
+<main class="relative flex flex-col pt-8 md:pt-12 px-6 sm:px-10 md:px-16 lg:px-20 pb-36 max-w-[1440px] w-full mx-auto">
+    <!-- Framing HUD Brackets - Fixed Viewport Frame -->
+    <div id="hud-frame" class="pointer-events-none fixed inset-x-4 sm:inset-x-8 md:inset-x-12 top-20 md:top-24 bottom-4 sm:bottom-8 z-10">
         <div class="bracket-tl"></div>
         <div class="bracket-tr"></div>
         <div class="bracket-bl"></div>
@@ -343,106 +345,464 @@
     </div>
 
     <!-- ─────────────────────────────────────────────
-         VIEW: HOME (Landing Page / Stations)
+         VIEW: TODAY (Landing Page & Active Ledger)
          ───────────────────────────────────────────── -->
     <div id="view-home" class="view-content active relative z-10 w-full">
-        <!-- Hero Section -->
-        <section class="min-h-[580px] flex flex-col justify-center items-center text-center py-12">
-            <div class="max-w-4xl mx-auto flex flex-col items-center gap-8">
-                <span class="font-label-mono-xs text-label-mono-xs text-electric-blue tracking-widest uppercase">// VAK_CORE_STATION.TXT</span>
-                <h1 class="font-stat-lg text-[28px] md:text-headline-xl uppercase tracking-wider text-white leading-tight max-w-3xl drop-shadow-md">
-                    VĀK IS THE CONVERSATION THAT SHIFTS IT.
-                </h1>
-                <p class="font-body-md text-base md:text-body-md text-white/70 max-w-xl text-center leading-relaxed">
-                    There's a version of you that knows exactly what to do next. We built the voice that helps you find them.
-                </p>
-                <div class="mt-4 flex flex-col items-center gap-4">
-                    <button class="group border border-white/30 px-8 py-4 font-label-mono-sm text-label-mono-sm uppercase text-white hover:border-electric-blue hover:text-electric-blue hover:bg-electric-blue/5 transition-all duration-300 flex items-center gap-2 bg-black/60 backdrop-blur-sm" onclick="enterTerminal()">
-                        START THE SHIFT <span class="material-symbols-outlined text-[16px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+        <!-- Today Command Header (Action-Oriented, Non-Redundant) -->
+        <section class="pt-6 sm:pt-8 pb-10 border-b border-white/10 max-w-5xl lg:max-w-6xl">
+            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end gap-6 mb-6">
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue animate-pulse"></span>
+                        <span id="today-date-badge" class="font-mono text-[11px] uppercase tracking-widest text-electric-blue font-semibold">// TODAY'S DISPATCH</span>
+                    </div>
+                    <h1 class="font-['Manrope'] text-3xl sm:text-4xl md:text-5xl font-light text-white tracking-tight leading-tight">
+                        Bridge what you said with what you execute today.
+                    </h1>
+                    <p class="font-['Manrope'] text-sm sm:text-base text-white/60 font-light mt-3 max-w-2xl leading-relaxed">
+                        Speak your day in Kannada, Hindi, or English (Kannada voice in Beta). Vāk extracts concrete starting actions, sizes them against your historical capacity ceiling, and tracks follow-through.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 flex-shrink-0">
+                    <button class="bg-electric-blue text-white px-5 py-3 font-mono text-xs uppercase tracking-wider hover:bg-white hover:text-electric-blue transition-all duration-300 border border-electric-blue flex items-center gap-2 cursor-pointer shadow-lg shadow-electric-blue/20" onclick="enterTerminal()">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                        <span>START VOICE SESSION</span>
                     </button>
-                    <div class="flex items-center gap-3 font-label-mono-xs text-[9px] md:text-label-mono-xs text-white/50 uppercase mt-2">
-                        <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-electric-blue"></span> PRIVATE ARCHITECTURE</span>
-                        <span>//</span>
-                        <span>0MS CLOUD LOGGING</span>
-                        <span>//</span>
-                        <span>REAL-TIME DUAL LATENCY</span>
+                    <button class="border border-white/20 text-white/80 hover:border-electric-blue hover:text-white px-4 py-3 font-mono text-xs uppercase tracking-wider transition-all flex items-center gap-2 bg-black/60 cursor-pointer" onclick="openCloseoutModal()">
+                        <svg class="w-4 h-4 text-electric-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span>EVENING CLOSEOUT</span>
+                    </button>
+                    <button class="border border-white/20 text-white/60 hover:text-white hover:border-white/40 p-3 font-mono text-xs uppercase transition-all flex items-center justify-center bg-black/60 cursor-pointer" title="Refresh Agenda" onclick="refreshCommitments()">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Capacity Sizing Bar -->
+            <div class="p-4 bg-white/[0.02] border border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="font-mono text-[10px] uppercase text-white/40 tracking-wider">DAILY FOCUS SIZING:</span>
+                    <span id="capacity-summary-text" class="font-mono text-xs text-white">PLANNED: 0 MIN / CAPACITY: 75 MIN (P50 MEDIAN)</span>
+                </div>
+                <div class="w-full sm:w-72 flex items-center gap-3">
+                    <div class="w-full h-1.5 bg-white/10 overflow-hidden flex-grow">
+                        <div id="capacity-progress-bar" class="h-full bg-electric-blue w-0 transition-all duration-500"></div>
+                    </div>
+                    <span id="capacity-percentage-badge" class="font-mono text-[10px] text-white/60 flex-shrink-0">0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Local Timeline Section -->
+        <section class="py-8 border-b border-white/10 max-w-5xl lg:max-w-6xl">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-electric-blue"></span>
+                    <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// INTERACTIVE DAILY SCHEDULE</span>
+                    <span class="font-mono text-[10px] text-white/40 uppercase ml-2">(08:00 – 22:00)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="border border-white/20 text-white/70 hover:border-electric-blue hover:text-white px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5 bg-black/60 cursor-pointer" onclick="exportCommitmentsICS()">
+                        <svg class="w-3 h-3 text-electric-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>EXPORT .ICS CALENDAR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Timeline Hour Track Container -->
+            <div class="border border-white/10 bg-black/60 p-4 relative overflow-x-auto">
+                <div class="min-w-[680px]">
+                    <!-- Hour Markers -->
+                    <div class="grid grid-cols-7 text-[10px] font-mono text-white/40 border-b border-white/10 pb-2 mb-3">
+                        <div>08:00</div>
+                        <div>10:00</div>
+                        <div>12:00</div>
+                        <div>14:00</div>
+                        <div>16:00</div>
+                        <div>18:00</div>
+                        <div class="text-right">20:00+</div>
+                    </div>
+
+                    <!-- Visual Timeline Bar & Plotted Commitments -->
+                    <div id="timeline-track-bar" class="relative h-14 bg-white/[0.03] border border-white/5 rounded-none flex items-center px-1">
+                        <!-- Dynamic commitment chips plotted here -->
+                        <div id="timeline-empty-hint" class="w-full text-center font-mono text-[11px] text-white/30 uppercase">
+                            // NO COMMITMENTS PLOTTED YET — START A VOICE SESSION TO SCHEDULE TODAY
+                        </div>
+                    </div>
+
+                    <!-- Current Time Legend -->
+                    <div class="flex justify-between items-center mt-3 pt-2 border-t border-white/5 text-[9px] font-mono text-white/40 uppercase">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-electric-blue"></span> ACTIVE FOCUS BLOCK
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-status-green"></span> COMPLETED
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> RESCHEDULED
+                        </span>
+                        <span id="timeline-now-indicator-text" class="text-electric-blue">CURRENT TIME: --:--</span>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Dynamic Stations Grid -->
-        <section class="w-full pb-14 border-b border-surface-variant/40">
+        <!-- Today's Live Commitment Ledger Cards -->
+        <section class="py-8 max-w-5xl lg:max-w-6xl pb-16">
             <div class="flex justify-between items-center mb-6">
-                <span class="font-label-mono-xs text-label-mono-xs text-electric-blue tracking-widest uppercase">// 01 — ACTIVE FREQUENCY SPECTRUM</span>
-                <span class="font-label-mono-xs text-label-mono-xs text-slate-gray tracking-widest">3 NODES CONNECTED</span>
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-electric-blue"></span>
+                    <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// ACTIVE COMMITMENTS LEDGER</span>
+                </div>
+                <div id="commitments-filter-group" class="flex items-center gap-1">
+                    <button class="px-2.5 py-0.5 font-mono text-[10px] bg-electric-blue text-white uppercase border border-electric-blue" onclick="filterCommitments('ALL')">ALL</button>
+                    <button class="px-2.5 py-0.5 font-mono text-[10px] text-white/60 hover:text-white uppercase border border-white/10 hover:border-white/30 transition-all bg-black/40" onclick="filterCommitments('PENDING')">PENDING</button>
+                    <button class="px-2.5 py-0.5 font-mono text-[10px] text-white/60 hover:text-white uppercase border border-white/10 hover:border-white/30 transition-all bg-black/40" onclick="filterCommitments('DONE')">DONE</button>
+                </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <!-- Station 1 -->
-                <div class="exact-card p-6 flex flex-col justify-between h-[280px] relative overflow-hidden group">
-                    <div class="font-label-mono-xs text-label-mono-xs text-electric-blue uppercase absolute top-4 left-4">
-                        // CHANNEL: INTELLECT
-                    </div>
-                    <div class="mt-8">
-                        <h3 class="font-stat-lg text-[20px] uppercase text-white tracking-wider">HEARS THE WAVER</h3>
-                        <p class="font-body-md text-sm text-white/60 leading-relaxed">
-                            vāk doesn't just listen to the words. It catches the pause before you say "it's fine." It hears where you're unsure.
-                        </p>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] font-label-mono-xs text-slate-gray border-t border-white/5 pt-3">
-                        <span>LATENCY: ~320MS</span>
-                        <span class="text-electric-blue">ADAPTIVE GAIN</span>
-                    </div>
-                </div>
 
-                <!-- Station 2 -->
-                <div class="exact-card p-6 flex flex-col justify-between h-[280px] relative overflow-hidden group">
-                    <div class="font-label-mono-xs text-label-mono-xs text-electric-blue uppercase absolute top-4 left-4">
-                        // CHANNEL: LINGUISTIC
-                    </div>
-                    <div class="mt-8">
-                        <h3 class="font-stat-lg text-[20px] uppercase text-white tracking-wider">CODE SWITCHING</h3>
-                        <p class="font-body-md text-sm text-white/60 leading-relaxed">
-                            Think in Kannada, clarify in English, swear in Hindi. vāk follows the contour of your native cadence without losing context.
-                        </p>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] font-label-mono-xs text-slate-gray border-t border-white/5 pt-3">
-                        <span>MODELS: 3 INTEGRATED</span>
-                        <span class="text-electric-blue">AUTO DETECT</span>
-                    </div>
-                </div>
-
-                <!-- Station 3 -->
-                <div class="exact-card p-6 flex flex-col justify-between h-[280px] relative overflow-hidden group">
-                    <div class="font-label-mono-xs text-label-mono-xs text-electric-blue uppercase absolute top-4 left-4">
-                        // CHANNEL: FRICTION
-                    </div>
-                    <div class="mt-8">
-                        <h3 class="font-stat-lg text-[20px] uppercase text-white tracking-wider">STRICT ALIGNMENT</h3>
-                        <p class="font-body-md text-sm text-white/60 leading-relaxed">
-                            A companion that pushes back. When you justify inaction or circle around an uncomfortable truth, vāk holds the line.
-                        </p>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] font-label-mono-xs text-slate-gray border-t border-white/5 pt-3">
-                        <span>POSTURE: ZERO SYCOPHANCY</span>
-                        <span class="text-electric-blue">HIGH RIGOR</span>
-                    </div>
+            <!-- Container for rendered Commitment Cards -->
+            <div id="today-commitments-list" class="space-y-4">
+                <div class="p-8 border border-white/10 text-center font-mono text-xs text-white/40 uppercase bg-black/40">
+                    // LOADING COMMITMENTS FROM PERSISTENT STORE...
                 </div>
             </div>
         </section>
-
     </div>
 
     <!-- ─────────────────────────────────────────────
-         VIEW: ABOUT (Mission & Status Graphs)
+         VIEW: INTELLIGENCE (Longitudinal Intelligence & Behavioral Calibration)
          ───────────────────────────────────────────── -->
-    <div id="view-about" class="view-content w-full relative z-10">
-        <!-- Hero About (Triplespeed Inspired) -->
-        <section class="pt-8 pb-14">
-            <h1 class="font-['Manrope'] text-[34px] sm:text-[48px] md:text-[64px] lg:text-[76px] font-light text-white leading-[1.04] tracking-[-0.03em] mb-8 max-w-4xl">
-                A secure space for raw, unedited thoughts.
+    <div id="view-intelligence" class="view-content w-full relative z-10">
+        <!-- Editorial Hero Section -->
+        <section class="pt-6 sm:pt-10 pb-16">
+            <span class="font-mono text-[10px] text-electric-blue tracking-widest uppercase">// LONGITUDINAL_INTELLIGENCE.SYS</span>
+            <h1 class="font-['Manrope'] text-[44px] sm:text-[60px] md:text-[76px] lg:text-[88px] xl:text-[96px] font-light text-white leading-[1.02] tracking-[-0.035em] mt-3 mb-10 max-w-5xl lg:max-w-6xl">
+                Longitudinal intelligence & behavioral patterns.
             </h1>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl font-['Manrope'] text-sm md:text-base text-white/70 leading-relaxed font-light mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 max-w-5xl lg:max-w-6xl font-['Manrope'] text-[17px] md:text-[19px] lg:text-[20px] text-white/75 leading-[1.65] font-light mb-14">
+                <p>
+                    Vāk measures the divergence between what you say you will do and what you actually execute. By maintaining a deterministic ledger over time, it establishes empirical category multipliers, maps diurnal energy peaks, and replaces wishful thinking with calibrated capacity.
+                </p>
+                <p>
+                    Receipts over lectures. When plans slip, Vāk records friction points, prevents repeat misses with adaptive minimum wins, and surfaces verbatim promises kept versus promises broken.
+                </p>
+            </div>
+            
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10 max-w-5xl lg:max-w-6xl">
+                <div class="flex items-center gap-2">
+                    <span class="font-mono text-[10px] uppercase text-white/40 tracking-wider">WINDOW:</span>
+                    <button class="px-2.5 py-1 font-mono text-[10px] bg-electric-blue text-white uppercase border border-electric-blue">7 DAYS</button>
+                    <button class="px-2.5 py-1 font-mono text-[10px] text-white/60 hover:text-white uppercase border border-white/10 hover:border-white/30 transition-all bg-black/40">14 DAYS</button>
+                    <button class="px-2.5 py-1 font-mono text-[10px] text-white/60 hover:text-white uppercase border border-white/10 hover:border-white/30 transition-all bg-black/40">30 DAYS</button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button class="border border-electric-blue/40 text-electric-blue hover:bg-electric-blue hover:text-white px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5 bg-black/60 cursor-pointer" onclick="loadIntelligenceData()">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                        <span>RECALIBRATE METRICS</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Top 4 Longitudinal HUD Metrics -->
+            <div class="pt-10 mt-8 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-8 md:gap-14 max-w-5xl lg:max-w-6xl">
+                <div>
+                    <div id="intel-say-do-num" class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">82%</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">SAY-DO FOLLOW-THROUGH</div>
+                    <div class="w-full h-1 bg-white/10 mt-3">
+                        <div id="intel-say-do-bar" class="h-full bg-electric-blue w-[82%] transition-all duration-700"></div>
+                    </div>
+                </div>
+                <div>
+                    <div id="intel-capacity-num" class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">75 Min</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">P50 MEDIAN FOCUS CEILING</div>
+                    <div class="w-full h-1 bg-white/10 mt-3">
+                        <div class="h-full bg-electric-blue w-[75%]"></div>
+                    </div>
+                </div>
+                <div>
+                    <div id="intel-chronotype-window" class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">09:00 - 12:00</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">PEAK DIURNAL COMPLETION</div>
+                    <div class="w-full h-1 bg-white/10 mt-3">
+                        <div class="h-full bg-electric-blue w-[90%]"></div>
+                    </div>
+                </div>
+                <div>
+                    <div id="intel-guardrail-status" class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">0 Misses</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">CONSECUTIVE ROUTINE MISSES</div>
+                    <div class="w-full h-1 bg-white/10 mt-3">
+                        <div class="h-full bg-white/80 w-[100%]"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Behavioral Divergence & Estimation Multipliers -->
+        <section class="py-10 border-b border-white/10 max-w-5xl lg:max-w-6xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue"></span>
+                        <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// BEHAVIORAL ESTIMATION MULTIPLIERS</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-white/40 uppercase mt-1">
+                        SPOKEN INTENTION DURATION VS. EMPIRICAL COMPLETION TIME
+                    </div>
+                </div>
+                <span class="font-mono text-[10px] text-electric-blue uppercase border border-electric-blue/40 px-2 py-0.5">AUTO-INFLATE ACTIVE</span>
+            </div>
+
+            <div id="intel-multipliers-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- Card 1 -->
+                <div class="exact-card p-5 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-mono text-[9px] text-white/40 uppercase">// CATEGORY_01</span>
+                            <span class="font-mono text-[10px] text-electric-blue font-bold">1.50× DIVERGENCE</span>
+                        </div>
+                        <h4 class="font-['Manrope'] text-lg font-normal text-white mb-1">Study & Learning</h4>
+                        <p class="font-mono text-[10px] text-white/60 leading-relaxed mb-4">
+                            Stated 60 min typically completes in 90 min. Vāk auto-pads scheduled focus blocks by +50%.
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-white/5 flex justify-between font-mono text-[9px] text-white/40 uppercase">
+                        <span>CONFIDENCE: HIGH</span>
+                        <span>SAMPLE: 14 TASKS</span>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="exact-card p-5 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-mono text-[9px] text-white/40 uppercase">// CATEGORY_02</span>
+                            <span class="font-mono text-[10px] text-electric-blue font-bold">1.40× DIVERGENCE</span>
+                        </div>
+                        <h4 class="font-['Manrope'] text-lg font-normal text-white mb-1">Engineering & Deep Work</h4>
+                        <p class="font-mono text-[10px] text-white/60 leading-relaxed mb-4">
+                            Tasks in technical categories auto-inflated by 40% to guard against debugging rabbit-holes.
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-white/5 flex justify-between font-mono text-[9px] text-white/40 uppercase">
+                        <span>CONFIDENCE: HIGH</span>
+                        <span>SAMPLE: 22 TASKS</span>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="exact-card p-5 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-mono text-[9px] text-white/40 uppercase">// CATEGORY_03</span>
+                            <span class="font-mono text-[10px] text-white/70 font-bold">1.20× DIVERGENCE</span>
+                        </div>
+                        <h4 class="font-['Manrope'] text-lg font-normal text-white mb-1">Writing & Documentation</h4>
+                        <p class="font-mono text-[10px] text-white/60 leading-relaxed mb-4">
+                            Slight overestimation friction. 20% temporal buffer automatically reserved in calendar.
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-white/5 flex justify-between font-mono text-[9px] text-white/40 uppercase">
+                        <span>CONFIDENCE: MEDIUM</span>
+                        <span>SAMPLE: 8 TASKS</span>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="exact-card p-5 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="font-mono text-[9px] text-white/40 uppercase">// CATEGORY_04</span>
+                            <span class="font-mono text-[10px] text-status-green font-bold">1.05× DIVERGENCE</span>
+                        </div>
+                        <h4 class="font-['Manrope'] text-lg font-normal text-white mb-1">Administrative & Routines</h4>
+                        <p class="font-mono text-[10px] text-white/60 leading-relaxed mb-4">
+                            High estimation calibration. Spoken time matches execution with &lt; 5% variance.
+                        </p>
+                    </div>
+                    <div class="pt-3 border-t border-white/5 flex justify-between font-mono text-[9px] text-white/40 uppercase">
+                        <span>CONFIDENCE: HIGH</span>
+                        <span>SAMPLE: 31 TASKS</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Passive Goal Clusters & Orbiting Detection (WIP Limit) -->
+        <section class="py-10 border-b border-white/10 max-w-5xl lg:max-w-6xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue"></span>
+                        <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// PASSIVE GOAL CLUSTERS & ORBITING MONITOR</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-white/40 uppercase mt-1">
+                        WORK-IN-PROGRESS LIMIT: MAXIMUM 3 ACTIVE GOALS SIMULTANEOUSLY (§8)
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 font-mono text-xs text-white">
+                    <span class="text-white/40">WIP CAPACITY:</span>
+                    <span class="px-2 py-0.5 bg-electric-blue/20 border border-electric-blue/40 text-electric-blue font-bold">2 / 3 ACTIVE</span>
+                </div>
+            </div>
+
+            <div id="intel-goals-list" class="space-y-3">
+                <!-- Goal Item 1 -->
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 rounded-full border border-electric-blue/40 bg-electric-blue/10 flex items-center justify-center font-mono text-[10px] text-electric-blue font-bold mt-0.5">
+                            1
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-['Manrope'] text-base font-normal text-white">Vāk Voice Architecture & Deployment</span>
+                                <span class="px-1.5 py-0.5 bg-electric-blue/20 text-electric-blue font-mono text-[9px] uppercase border border-electric-blue/30">ACTIVE</span>
+                            </div>
+                            <div class="font-mono text-[10px] text-white/40 mt-1 uppercase">
+                                EVIDENCE: 8 SESSIONS MENTIONED · 12 ACTIONS COMPLETED · 14 DAYS ACTIVE
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-[10px] text-white/60">
+                        <span class="text-status-green">[ON TRACK]</span>
+                        <span class="text-white/30">|</span>
+                        <span>0 DAYS IN STALL</span>
+                    </div>
+                </div>
+
+                <!-- Goal Item 2 -->
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-6 h-6 rounded-full border border-electric-blue/40 bg-electric-blue/10 flex items-center justify-center font-mono text-[10px] text-electric-blue font-bold mt-0.5">
+                            2
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-['Manrope'] text-base font-normal text-white">Kannada & Hindi STT Model Latency Tuning</span>
+                                <span class="px-1.5 py-0.5 bg-electric-blue/20 text-electric-blue font-mono text-[9px] uppercase border border-electric-blue/30">ACTIVE</span>
+                            </div>
+                            <div class="font-mono text-[10px] text-white/40 mt-1 uppercase">
+                                EVIDENCE: 4 SESSIONS MENTIONED · 5 ACTIONS COMPLETED · 7 DAYS ACTIVE
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-[10px] text-white/60">
+                        <span class="text-status-green">[ON TRACK]</span>
+                        <span class="text-white/30">|</span>
+                        <span>0 DAYS IN STALL</span>
+                    </div>
+                </div>
+
+                <!-- Goal Orbiting Alert Banner -->
+                <div class="p-3 bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3 text-amber-200">
+                    <div class="flex items-center gap-2 font-mono text-[10px] uppercase">
+                        <svg class="w-4 h-4 text-amber-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <span>GOAL ORBITING DETECTOR: 0 STALLED GOALS IDENTIFIED · ALL STATED GOALS HAVE LINKED CALENDAR COMMITMENTS</span>
+                    </div>
+                    <span class="font-mono text-[9px] text-amber-400/80 uppercase tracking-wider">[HEALTHY]</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Diagnosed Blockers & Friction Taxonomy -->
+        <section class="py-10 border-b border-white/10 max-w-5xl lg:max-w-6xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue"></span>
+                        <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// DIAGNOSED BLOCKERS TAXONOMY (8-POINT)</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-white/40 uppercase mt-1">
+                        AGGREGATED ROOT-CAUSE REASONS FROM CLOSEOUTS & TIME SETTER RESCHEDULES
+                    </div>
+                </div>
+                <span class="font-mono text-[10px] text-white/40 uppercase">CLOSEOUT CALIBRATION</span>
+            </div>
+
+            <div id="intel-blockers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-white mb-1">
+                            <span>UNDERESTIMATED DURATION (TOO BIG)</span>
+                            <span class="text-electric-blue font-bold">38%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/10 overflow-hidden mb-2">
+                            <div class="h-full bg-electric-blue w-[38%]"></div>
+                        </div>
+                        <p class="font-mono text-[10px] text-white/50">Mitigation: Sub-tasks automatically broken down into &le; 25-minute focus intervals.</p>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-white mb-1">
+                            <span>LOW STARTING ENERGY / FRICTION</span>
+                            <span class="text-electric-blue font-bold">25%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/10 overflow-hidden mb-2">
+                            <div class="h-full bg-electric-blue w-[25%]"></div>
+                        </div>
+                        <p class="font-mono text-[10px] text-white/50">Mitigation: Vāk enforces 2-minute starting action rule before full focus block.</p>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-white mb-1">
+                            <span>COMPETING URGENCIES / EXTERNAL</span>
+                            <span class="text-electric-blue font-bold">18%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/10 overflow-hidden mb-2">
+                            <div class="h-full bg-white/60 w-[18%]"></div>
+                        </div>
+                        <p class="font-mono text-[10px] text-white/50">Mitigation: Calendar buffer zones placed between back-to-back commitments.</p>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono text-white mb-1">
+                            <span>VAGUE NEXT STEP / UNCLEAR SCOPE</span>
+                            <span class="text-electric-blue font-bold">12%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/10 overflow-hidden mb-2">
+                            <div class="h-full bg-white/60 w-[12%]"></div>
+                        </div>
+                        <p class="font-mono text-[10px] text-white/50">Mitigation: Voice terminal rejects tasks without explicit concrete next action verb.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Verbatim Spoken Receipts Ledger -->
+        <section class="py-10 max-w-5xl lg:max-w-6xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue"></span>
+                        <span class="font-mono text-xs uppercase tracking-widest text-white font-semibold">// VERBATIM SPOKEN RECEIPTS</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-white/40 uppercase mt-1">
+                        RECEIPTS OVER LECTURES · SPOKEN PROMISES TRACKED AGAINST RECORDED REALITY
+                    </div>
+                </div>
+                <span class="font-mono text-[10px] text-white/40 uppercase">LEDGER AUDIT TRAIL</span>
+            </div>
+
+            <div id="intel-receipts-container" class="space-y-4">
+                <div class="p-8 border border-white/10 text-center font-mono text-xs text-white/40 uppercase bg-black/40">
+                    // LOADING VERBATIM SPOKEN RECEIPTS FROM EVENT LOG...
+                </div>
+            </div>
+        </section>
+    </div>
+    <div id="view-about" class="view-content w-full relative z-10">
+        <!-- Hero About (Matching Deployed Reference Image 1) -->
+        <section class="pt-6 sm:pt-10 pb-16">
+            <h1 class="font-['Manrope'] text-[44px] sm:text-[60px] md:text-[76px] lg:text-[88px] xl:text-[96px] font-light text-white leading-[1.02] tracking-[-0.035em] mb-10 max-w-5xl lg:max-w-6xl">
+                A secure space for raw,<br class="hidden sm:inline"> unedited thoughts.
+            </h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 max-w-5xl lg:max-w-6xl font-['Manrope'] text-[17px] md:text-[19px] lg:text-[20px] text-white/75 leading-[1.65] font-light mb-14">
                 <p>
                     vāk is built to stand in the gap between immediate reaction and deliberate thought. By speaking out loud, you externalize your internal dialogue. vāk listens, structures, and feeds back the friction required to clarify your mind.
                 </p>
@@ -451,29 +811,29 @@
                 </p>
             </div>
 
-            <!-- 4-Column Metric Stats Bar (Triplespeed Style) -->
-            <div class="pt-8 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-6 max-w-4xl">
+            <!-- 4-Column Metric Stats Bar (Matching Deployed Reference) -->
+            <div class="pt-10 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-8 md:gap-14 max-w-5xl lg:max-w-6xl mb-14">
                 <div>
-                    <div class="font-['Manrope'] text-3xl sm:text-4xl font-light text-white tracking-tight">100%</div>
-                    <div class="font-mono text-[9px] uppercase tracking-widest text-white/40 mt-1">PRIVATE BY ARCHITECTURE</div>
+                    <div class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">100%</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">PRIVATE BY ARCHITECTURE</div>
                 </div>
                 <div>
-                    <div class="font-['Manrope'] text-3xl sm:text-4xl font-light text-white tracking-tight">0ms</div>
-                    <div class="font-mono text-[9px] uppercase tracking-widest text-white/40 mt-1">CLOUD LOGGING OVERHEAD</div>
+                    <div class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">0ms</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">CLOUD LOGGING OVERHEAD</div>
                 </div>
                 <div>
-                    <div class="font-['Manrope'] text-3xl sm:text-4xl font-light text-white tracking-tight">3</div>
-                    <div class="font-mono text-[9px] uppercase tracking-widest text-white/40 mt-1">INTELLIGENCE MODELS</div>
+                    <div class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">3</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">INTELLIGENCE MODELS</div>
                 </div>
                 <div>
-                    <div class="font-['Manrope'] text-3xl sm:text-4xl font-light text-white tracking-tight">24/7</div>
-                    <div class="font-mono text-[9px] uppercase tracking-widest text-white/40 mt-1">HIGH-AGENCY DIALOGUE</div>
+                    <div class="font-['Manrope'] text-4xl sm:text-5xl lg:text-[54px] font-light text-white tracking-tight leading-none">24/7</div>
+                    <div class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.14em] text-white/40 mt-3">HIGH-AGENCY DIALOGUE</div>
                 </div>
             </div>
         </section>
 
         <!-- Stats HUD Charts - Conceptual Baselines (Triplespeed SVG Inspired) -->
-        <section class="py-8">
+        <section class="py-8 max-w-5xl lg:max-w-6xl">
             <div class="flex justify-between items-center mb-6 border-b border-white/10 pb-3 font-mono text-[10px] uppercase tracking-widest">
                 <div class="flex items-center gap-2 text-white/80">
                     <span class="w-2 h-2 rounded-full bg-electric-blue"></span> DISCLOSED
@@ -676,6 +1036,178 @@
     </div>
 
     <!-- ─────────────────────────────────────────────
+         VIEW: PRIVACY & DATA RIGHTS (DPDP Act 2023)
+         ───────────────────────────────────────────── -->
+    <div id="view-privacy" class="view-content w-full relative z-10">
+        <section class="pt-6 sm:pt-10 pb-14 max-w-5xl lg:max-w-6xl">
+            <span class="font-label-mono-xs text-label-mono-xs text-electric-blue tracking-widest uppercase">// 03 — PRIVACY_ARCHITECTURE.TXT</span>
+            <h1 class="font-['Manrope'] text-[40px] sm:text-[54px] md:text-[68px] lg:text-[76px] font-light text-white leading-[1.05] tracking-[-0.03em] mt-3 mb-8">
+                Factual Privacy, Subprocessors & Data Rights
+            </h1>
+            <p class="font-['Manrope'] text-[17px] md:text-[19px] text-white/75 leading-[1.65] font-light max-w-4xl mb-12">
+                Vāk operates under strict purpose limitation: to turn what you said you would do into what you did today. We do not sell your personal information, train public models on your transcripts, or retain raw microphone audio.
+            </p>
+
+            <!-- 4 Architecture Principles -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <div class="exact-card p-6 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 text-electric-blue font-mono text-[10px] uppercase mb-2">
+                            <span class="w-2 h-2 rounded-full bg-electric-blue"></span> AUDIO_RETENTION: 0 DAYS
+                        </div>
+                        <h3 class="font-mono text-sm uppercase text-white tracking-wider mb-2">EPHEMERAL VOICE PROCESSING</h3>
+                        <p class="font-body-md text-xs text-white/60 leading-relaxed">
+                            Spoken audio is streamed into memory for real-time speech-to-text conversion and discarded immediately once transcription finishes. No raw voice audio is ever stored on disk or persistent cloud buckets.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="exact-card p-6 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 text-electric-blue font-mono text-[10px] uppercase mb-2">
+                            <span class="w-2 h-2 rounded-full bg-electric-blue"></span> AES-256 ISOLATED STORAGE
+                        </div>
+                        <h3 class="font-mono text-sm uppercase text-white tracking-wider mb-2">ISOLATED USER STORAGE</h3>
+                        <p class="font-body-md text-xs text-white/60 leading-relaxed">
+                            Transcripts, commitment states, and event logs are strictly scoped to your authenticated account ID and encrypted at rest. We never build profiles of third parties who may be heard in the background.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="exact-card p-6 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 text-electric-blue font-mono text-[10px] uppercase mb-2">
+                            <span class="w-2 h-2 rounded-full bg-electric-blue"></span> NO CLINICAL INFERENCE
+                        </div>
+                        <h3 class="font-mono text-sm uppercase text-white tracking-wider mb-2">NON-CLINICAL COMMITMENT SCOPE</h3>
+                        <p class="font-body-md text-xs text-white/60 leading-relaxed">
+                            Vāk is not a therapist, medical authority, or personality profiler. We do not generate clinical diagnoses or unvalidated cognitive scores. If crisis language is detected, coaching stops and emergency helplines are provided.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="exact-card p-6 bg-black/80 border border-white/10 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 text-electric-blue font-mono text-[10px] uppercase mb-2">
+                            <span class="w-2 h-2 rounded-full bg-electric-blue"></span> INDIA DPDP ACT 2023
+                        </div>
+                        <h3 class="font-mono text-sm uppercase text-white tracking-wider mb-2">SOVEREIGNTY & ERASURE RIGHTS</h3>
+                        <p class="font-body-md text-xs text-white/60 leading-relaxed">
+                            In accordance with India's Digital Personal Data Protection Act 2023, you hold the absolute right to export your complete commitment ledger as JSON or permanently purge your account data with one click.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subprocessor Disclosure Table -->
+            <div class="mb-12">
+                <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3 font-mono text-[10px] uppercase tracking-widest text-slate-gray">
+                    <span class="flex items-center gap-2 text-white/90">
+                        <span class="w-2 h-2 rounded-full bg-electric-blue"></span> SUBPROCESSOR REGISTRY
+                    </span>
+                    <span>ACTIVE PROVIDERS</span>
+                </div>
+                <div class="overflow-x-auto border border-white/10 bg-black/70">
+                    <table class="w-full text-left font-mono text-xs">
+                        <thead>
+                            <tr class="border-b border-white/10 bg-white/[0.02] text-white/40 text-[9px] uppercase tracking-wider">
+                                <th class="p-3">Service / Subprocessor</th>
+                                <th class="p-3">Functional Role</th>
+                                <th class="p-3">Data Received</th>
+                                <th class="p-3">Retention Policy</th>
+                                <th class="p-3">Infrastructure Region</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5 text-white/80 text-[11px]">
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">Deepgram Nova-2</td>
+                                <td class="p-3 text-white/60">Speech-to-Text (STT)</td>
+                                <td class="p-3 text-white/60">Raw audio stream during speech</td>
+                                <td class="p-3 text-status-green">0 days (stateless in-memory)</td>
+                                <td class="p-3 text-white/40">US</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">Groq / Cerebras / OpenRouter</td>
+                                <td class="p-3 text-white/60">Commitment Extraction & Sizing</td>
+                                <td class="p-3 text-white/60">Text transcript segments + schemas</td>
+                                <td class="p-3 text-status-green">Stateless inference (zero training)</td>
+                                <td class="p-3 text-white/40">US</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">Kokoro-ONNX / Cartesia</td>
+                                <td class="p-3 text-white/60">Text-to-Speech (TTS)</td>
+                                <td class="p-3 text-white/60">Assistant response text</td>
+                                <td class="p-3 text-status-green">Kokoro: 100% local / Cartesia: stateless</td>
+                                <td class="p-3 text-white/40">Local CPU / US</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">AWS S3 (Encrypted)</td>
+                                <td class="p-3 text-white/60">Commitment & Event Persistence</td>
+                                <td class="p-3 text-white/60">Transcripts, commitments, event logs</td>
+                                <td class="p-3 text-white/60">Retained until user deletion</td>
+                                <td class="p-3 text-white/40">us-east-1</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">Google Firebase</td>
+                                <td class="p-3 text-white/60">Authentication & Access Control</td>
+                                <td class="p-3 text-white/60">Email, UID, display name, OAuth tokens</td>
+                                <td class="p-3 text-white/60">Account lifetime</td>
+                                <td class="p-3 text-white/40">Global</td>
+                            </tr>
+                            <tr class="hover:bg-white/[0.01]">
+                                <td class="p-3 font-bold text-white">Google Calendar (M4)</td>
+                                <td class="p-3 text-white/60">Capacity Scheduling</td>
+                                <td class="p-3 text-white/60">Free/Busy queries; writes to dedicated "Vāk" calendar</td>
+                                <td class="p-3 text-white/60">Calendar synchronization only</td>
+                                <td class="p-3 text-white/40">Google Cloud</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Safety & Crisis Helplines -->
+            <div class="p-5 border border-amber-500/30 bg-amber-500/5 mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="flex items-center gap-2 text-amber-400 font-mono text-[10px] uppercase font-bold tracking-wider">
+                        <span class="material-symbols-outlined text-[16px]">health_and_safety</span>
+                        CRISIS SUPPORT & SAFETY PROTOCOL
+                    </div>
+                    <p class="font-body-md text-xs text-white/70 mt-1 max-w-2xl leading-relaxed">
+                        If our system detects crisis language (hopelessness, self-harm) in Kannada, Hindi, or English, coaching and notifications are suspended immediately. Free national support in India is accessible via Tele-MANAS:
+                    </p>
+                </div>
+                <div class="flex-shrink-0 flex items-center gap-3 bg-black/60 border border-amber-500/40 px-4 py-2">
+                    <span class="font-mono text-xs text-white/60 uppercase">Tele-MANAS:</span>
+                    <span class="font-mono text-sm font-bold text-amber-400 tracking-widest">14416</span>
+                </div>
+            </div>
+
+            <!-- User Data Sovereignty Controls -->
+            <div class="p-6 border border-white/15 bg-black/90">
+                <div class="flex justify-between items-center mb-4 border-b border-white/10 pb-3">
+                    <div>
+                        <h3 class="font-mono text-sm uppercase text-white tracking-wider">YOUR DATA CONTROLS</h3>
+                        <p class="font-label-mono-xs text-[10px] text-white/40 mt-0.5 uppercase">Download your complete history or permanently purge your account data</p>
+                    </div>
+                    <span class="font-mono text-[9px] text-status-green uppercase">// DPDP_RIGHTS_ACTIVE</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 pt-2">
+                    <button id="export-data-btn" class="flex-1 py-3 px-4 border border-electric-blue/60 text-electric-blue hover:bg-electric-blue hover:text-white font-label-mono-sm text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 bg-black/40" onclick="exportUserData()">
+                        <span class="material-symbols-outlined text-[16px]">download</span>
+                        EXPORT MY DATA (JSON)
+                    </button>
+                    <button id="delete-data-btn" class="flex-1 py-3 px-4 border border-red-500/60 text-red-400 hover:bg-red-500 hover:text-white font-label-mono-sm text-xs uppercase tracking-wider transition-all duration-300 flex items-center justify-center gap-2 bg-black/40" onclick="deleteUserData()">
+                        <span class="material-symbols-outlined text-[16px]">delete_forever</span>
+                        DELETE EVERYTHING (PERMANENT)
+                    </button>
+                </div>
+                <div id="privacy-action-status" class="hidden mt-4 p-3 font-mono text-xs text-white/80 border"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- ─────────────────────────────────────────────
          VIEW: CHAT TERMINAL (Voice Loop Control)
          ───────────────────────────────────────────── -->
     <div id="view-chat" class="view-content w-full relative z-10 gap-6">
@@ -775,8 +1307,8 @@
 </main>
 
     <!-- Kanye West Audio Pill (Floating, positioned relative/absolute to bottom-left brackets) -->
-    <div id="kanye-audio-container" class="fixed bottom-[96px] left-4 md:left-margin-desktop z-40">
-        <div class="flex items-center gap-4 bg-black border border-white/20 px-4 py-2 w-[260px] backdrop-blur-md">
+    <div id="kanye-audio-container" class="fixed bottom-6 md:bottom-8 left-6 md:left-14 z-40">
+        <div class="flex items-center gap-4 bg-black/90 border border-white/20 px-4 py-2 w-[260px] backdrop-blur-md">
             <!-- Audio Visualizer (Pulses to represent state) -->
             <div class="flex items-end gap-[3px] h-4 w-6" id="kanye-visualizer">
                 <div class="w-[3px] bg-white h-[40%]"></div>
@@ -808,7 +1340,7 @@
 
 
 
-    <!-- Whoop Cognitive Focus Report Modal -->
+    <!-- Commitment Ledger & Say-Do Report Modal -->
     <div id="whoop-modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-[100] flex items-center justify-center p-4 transition-all duration-500 opacity-0 pointer-events-none">
         <div class="bg-[#030308] border border-white/8 w-full max-w-4xl flex flex-col relative max-h-[94vh] overflow-y-auto rounded-none" style="box-shadow: 0 0 80px rgba(46, 91, 255, 0.04), inset 0 1px 0 rgba(255,255,255,0.05);">
             
@@ -816,101 +1348,101 @@
             <div class="sticky top-0 z-10 bg-[#030308]/95 backdrop-blur-md border-b border-white/8 px-8 py-5 flex justify-between items-start">
                 <div>
                     <div class="flex items-center gap-3 mb-1">
-                        <span class="font-label-mono-xs text-white/50 uppercase tracking-[0.2em] text-[9px]">// COGNITIVE_SHIFT_PROFILE</span>
+                        <span class="font-label-mono-xs text-white/50 uppercase tracking-[0.2em] text-[9px]">// COMMITMENT_LEDGER.TXT</span>
                         <span class="w-1.5 h-1.5 rounded-full bg-white/40 animate-pulse"></span>
                     </div>
-                    <h2 class="font-stat-lg text-xl md:text-2xl uppercase tracking-wider text-white">YOUR SHIFT REPORT</h2>
-                    <p class="font-label-mono-xs text-[9px] text-white/30 mt-1 uppercase tracking-wider">Relative to your own baselines · Distilled by Vāk · <span id="whoop-timestamp"></span></p>
+                    <h2 class="font-stat-lg text-xl md:text-2xl uppercase tracking-wider text-white">COMMITMENT LEDGER & SAY-DO REPORT</h2>
+                    <p class="font-label-mono-xs text-[9px] text-white/30 mt-1 uppercase tracking-wider">Calibrated against your own data · Receipts not lectures · <span id="whoop-timestamp"></span></p>
                 </div>
                 <button id="close-report-btn" class="material-symbols-outlined text-white/30 hover:text-white transition-all duration-300 cursor-pointer select-none text-xl hover:rotate-90 mt-1">close</button>
             </div>
 
             <div class="px-8 py-6 space-y-8">
 
-            <!-- ═══ SECTION 1: Core Cognitive Metrics ═══ -->
+            <!-- ═══ SECTION 1: Core Commitment Metrics (§14) ═══ -->
             <div class="whoop-section" style="animation-delay: 0.1s;">
                 <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-                    <!-- Attentional Entropy -->
+                    <!-- Metric 1: Say-Do Rate -->
                     <div class="flex flex-col justify-between p-4 border border-white/8 bg-black/30 hover:border-white/20 transition-all duration-300 relative">
                         <div class="flex flex-col gap-1">
                             <span class="font-label-mono-xs text-[8px] text-white/30 uppercase tracking-widest">// METRIC_01</span>
-                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">ATTENTIONAL ENTROPY</h3>
+                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">SAY-DO RATE</h3>
                         </div>
                         <div class="my-4">
-                            <span id="whoop-entropy-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
-                            <span id="whoop-entropy-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Processing transcript load...</span>
+                            <span id="whoop-saydo-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
+                            <span id="whoop-saydo-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Done ÷ confirmed tasks</span>
                         </div>
                         <div class="w-full mt-2">
                             <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <div id="bar-entropy" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
+                                <div id="bar-saydo" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Emotional Granularity -->
+                    <!-- Metric 2: Confirmed Commitments -->
                     <div class="flex flex-col justify-between p-4 border border-white/8 bg-black/30 hover:border-white/20 transition-all duration-300 relative">
                         <div class="flex flex-col gap-1">
                             <span class="font-label-mono-xs text-[8px] text-white/30 uppercase tracking-widest">// METRIC_02</span>
-                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">EMOTIONAL GRANULARITY</h3>
+                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">CONFIRMED TASKS</h3>
                         </div>
                         <div class="my-4">
-                            <span id="whoop-granularity-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
-                            <span id="whoop-granularity-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Mapping granularity...</span>
+                            <span id="whoop-confirmed-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">0 / 0</span>
+                            <span id="whoop-confirmed-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Active commitments</span>
                         </div>
                         <div class="w-full mt-2">
                             <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <div id="bar-granularity" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
+                                <div id="bar-confirmed" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Narrative Coherence -->
+                    <!-- Metric 3: Minimum Win -->
                     <div class="flex flex-col justify-between p-4 border border-white/8 bg-black/30 hover:border-white/20 transition-all duration-300 relative">
                         <div class="flex flex-col gap-1">
                             <span class="font-label-mono-xs text-[8px] text-white/30 uppercase tracking-widest">// METRIC_03</span>
-                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">NARRATIVE COHERENCE</h3>
+                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">MINIMUM WIN</h3>
                         </div>
                         <div class="my-4">
-                            <span id="whoop-coherence-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
-                            <span id="whoop-coherence-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Detecting agency posture...</span>
+                            <span id="whoop-minwin-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
+                            <span id="whoop-minwin-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Anchor task for today</span>
                         </div>
                         <div class="w-full mt-2">
                             <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <div id="bar-coherence" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
+                                <div id="bar-minwin" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Attentional Avoidance -->
+                    <!-- Metric 4: Planned Capacity -->
                     <div class="flex flex-col justify-between p-4 border border-white/8 bg-black/30 hover:border-white/20 transition-all duration-300 relative">
                         <div class="flex flex-col gap-1">
                             <span class="font-label-mono-xs text-[8px] text-white/30 uppercase tracking-widest">// METRIC_04</span>
-                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">ATTENTIONAL AVOIDANCE</h3>
+                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">PLANNED CAPACITY</h3>
                         </div>
                         <div class="my-4">
-                            <span id="whoop-avoidance-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
-                            <span id="whoop-avoidance-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Sensing avoidance loops...</span>
+                            <span id="whoop-capacity-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
+                            <span id="whoop-capacity-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Focus min vs capacity</span>
                         </div>
                         <div class="w-full mt-2">
                             <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <div id="bar-avoidance" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
+                                <div id="bar-capacity" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Cognitive Momentum -->
+                    <!-- Metric 5: Routine Protection -->
                     <div class="flex flex-col justify-between p-4 border border-white/8 bg-black/30 hover:border-white/20 transition-all duration-300 relative">
                         <div class="flex flex-col gap-1">
                             <span class="font-label-mono-xs text-[8px] text-white/30 uppercase tracking-widest">// METRIC_05</span>
-                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">COGNITIVE MOMENTUM</h3>
+                            <h3 class="font-label-mono-xs text-[9px] text-white/70 uppercase tracking-wider font-semibold">ROUTINE GUARD</h3>
                         </div>
                         <div class="my-4">
-                            <span id="whoop-momentum-core-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">CALIBRATING</span>
-                            <span id="whoop-momentum-core-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Measuring translation flow...</span>
+                            <span id="whoop-guard-title" class="font-stat-lg text-base uppercase text-white block tracking-wider leading-tight">ACTIVE</span>
+                            <span id="whoop-guard-subtitle" class="font-label-mono-xs text-[9px] text-white/40 block mt-1 leading-snug">Never miss twice rule</span>
                         </div>
                         <div class="w-full mt-2">
                             <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden border border-white/5">
-                                <div id="bar-momentum-core" class="h-full bg-white/60 transition-all duration-1000" style="width: 0%;"></div>
+                                <div id="bar-guard" class="h-full bg-white/60 transition-all duration-1000" style="width: 100%;"></div>
                             </div>
                         </div>
                     </div>
@@ -920,13 +1452,13 @@
             <!-- ═══ SECTION 2: Deep Analysis Grid ═══ -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                <!-- Focus Rhythm -->
+                <!-- Execution Rhythm -->
                 <div class="whoop-section border border-white/5 bg-black/20 p-5" style="animation-delay: 0.2s;">
                     <div class="whoop-section-header">
                         <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">schedule</span></div>
                         <div>
-                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Focus Rhythm</h3>
-                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// TEMPORAL_CLARITY_MAP</span>
+                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Execution Rhythm</h3>
+                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// CAPACITY_SIZING_MODEL</span>
                         </div>
                     </div>
                     <!-- Sparkline -->
@@ -945,33 +1477,30 @@
                     </div>
                     <div class="font-label-mono-sm">
                         <div class="whoop-metric-row">
-                            <span class="whoop-label">Peak Clarity Window</span>
-                            <span id="rhythm-peak" class="whoop-value">Early Mornings (8 AM)</span>
+                            <span class="whoop-label">Peak Completion Window</span>
+                            <span id="rhythm-peak" class="whoop-value">-- (Calibrating)</span>
                         </div>
                         <div class="whoop-metric-row">
-                            <span class="whoop-label">Focus Consistency</span>
-                            <div class="flex items-center gap-2">
-                                <div class="w-16 h-1 bg-white/10 rounded-full overflow-hidden border border-white/5"><div class="whoop-bar" id="bar-consistency" style="width: 0%;"></div></div>
-                                <span id="rhythm-consistency" class="whoop-value">0 / 10</span>
-                            </div>
+                            <span class="whoop-label">Planning Accuracy Multiplier</span>
+                            <span id="rhythm-multiplier" class="whoop-value">1.5x (baseline default)</span>
                         </div>
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label flex items-center">// Distraction Fingerprint</span>
-                            <span id="rhythm-distraction" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Processing data...</span>
+                            <span class="whoop-label flex items-center">// Top Stated Blocker</span>
+                            <span id="rhythm-blocker" class="whoop-value !text-left !max-w-full text-white/70 font-normal">None detected yet</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Emotional Weather -->
+                <!-- Say-Do Velocity & Guardrails -->
                 <div class="whoop-section border border-white/5 bg-black/20 p-5" style="animation-delay: 0.3s;">
                     <div class="whoop-section-header">
-                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">mood</span></div>
+                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">trending_up</span></div>
                         <div>
-                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Emotional Weather</h3>
-                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// AFFECT_BASELINE_TRACKER</span>
+                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Say-Do Velocity</h3>
+                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// SAY_DO_BASELINE</span>
                         </div>
                     </div>
-                    <!-- Mini mood trend -->
+                    <!-- Mini trend -->
                     <div class="h-12 w-full mb-4 relative">
                         <svg viewBox="0 0 200 40" class="w-full h-full" preserveAspectRatio="none">
                             <path d="M0,25 Q30,20 60,22 T120,18 T180,15 T200,12" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" class="whoop-sparkline" opacity="0.7"/>
@@ -981,38 +1510,38 @@
                     </div>
                     <div class="font-label-mono-sm">
                         <div class="whoop-metric-row">
-                            <span class="whoop-label">Mood Baseline</span>
-                            <span id="weather-mood" class="whoop-value">Alert but guarded</span>
+                            <span class="whoop-label">Say-Do Baseline</span>
+                            <span id="saydo-baseline" class="whoop-value">-- (Calibrating)</span>
                         </div>
                         <div class="whoop-metric-row">
-                            <span class="whoop-label">Drift Detection</span>
-                            <span id="weather-drift" class="whoop-value">Trending lighter</span>
+                            <span class="whoop-label">Routine Guardrail</span>
+                            <span id="saydo-guard" class="whoop-value">Never Miss Twice</span>
                         </div>
                         <div class="whoop-metric-row">
-                            <span class="whoop-label">Resilience Pattern</span>
-                            <span id="weather-resilience" class="whoop-value">Quick recovery</span>
+                            <span class="whoop-label">Recorded Misses</span>
+                            <span id="saydo-miss-count" class="whoop-value">0 misses</span>
                         </div>
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label">Emotional Vocabulary</span>
-                            <span id="weather-vocab" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Calibrating granularity...</span>
+                            <span class="whoop-label">Adaptive Action</span>
+                            <span id="saydo-intervention" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Shrinks routines automatically after first miss</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Momentum Patterns -->
+                <!-- Talk-to-Action Conversion -->
                 <div class="whoop-section border border-white/5 bg-black/20 p-5" style="animation-delay: 0.4s;">
                     <div class="whoop-section-header">
-                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">trending_up</span></div>
+                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">swap_calls</span></div>
                         <div>
-                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Momentum Patterns</h3>
-                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// EXECUTION_VELOCITY</span>
+                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Action Conversion</h3>
+                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// TALK_TO_ACTION_RATIO</span>
                         </div>
                     </div>
                     <!-- Action ratio bar -->
                     <div class="mb-4 p-3 border border-white/5 bg-black/30">
                         <div class="flex justify-between mb-2">
-                            <span class="font-label-mono-xs text-[8px] text-white/40 uppercase">Talk-to-Action Conversion</span>
-                            <span id="momentum-ratio" class="font-label-mono-xs text-[9px] text-white/70 font-semibold">3 out of 5 statements</span>
+                            <span class="font-label-mono-xs text-[8px] text-white/40 uppercase">Conversion to Commitments</span>
+                            <span id="momentum-ratio" class="font-label-mono-xs text-[9px] text-white/70 font-semibold">-- (Awaiting session)</span>
                         </div>
                         <div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden border border-white/5">
                             <div class="whoop-bar h-full rounded-full" id="bar-momentum" style="width: 0%;"></div>
@@ -1020,50 +1549,49 @@
                     </div>
                     <div class="font-label-mono-sm">
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label flex items-center">// Avoidance Loops</span>
-                            <span id="momentum-loops" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Tracking loops...</span>
+                            <span class="whoop-label flex items-center">// Deferred Commitments</span>
+                            <span id="momentum-deferred" class="whoop-value !text-left !max-w-full text-white/70 font-normal">0 deferred</span>
                         </div>
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label flex items-center">// Breakthrough Moments</span>
-                            <span id="momentum-breakthrough" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Measuring pivot points...</span>
+                            <span class="whoop-label flex items-center">// Minimum Win Status</span>
+                            <span id="momentum-win" class="whoop-value !text-left !max-w-full text-white/70 font-normal">None active</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Identity Signals -->
+                <!-- Commitment Receipts -->
                 <div class="whoop-section border border-white/5 bg-black/20 p-5" style="animation-delay: 0.5s;">
                     <div class="whoop-section-header">
-                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">fingerprint</span></div>
+                        <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">receipt_long</span></div>
                         <div>
-                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Identity Signals</h3>
-                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// NARRATIVE_COHERENCE</span>
+                            <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Commitment Receipts</h3>
+                            <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// VERBATIM_RECORD</span>
                         </div>
                     </div>
                     <div class="font-label-mono-sm">
                         <div class="whoop-metric-row flex-col !items-start gap-2 pb-3">
-                            <span class="whoop-label">What You Talk About vs. What Matters</span>
+                            <span class="whoop-label">Talked About vs. Committed To</span>
                             <div class="w-full flex gap-2">
                                 <div class="flex-1 p-2 border border-white/5 bg-black/40">
-                                    <span class="font-label-mono-xs text-[7px] text-white/50 uppercase block mb-1">TALKS ABOUT</span>
-                                    <span id="identity-gap-talks" class="text-[10px] text-white/80">Long-term vision</span>
+                                    <span class="font-label-mono-xs text-[7px] text-white/50 uppercase block mb-1">INTENTION</span>
+                                    <span id="identity-gap-talks" class="text-[10px] text-white/80">--</span>
                                 </div>
-                                <div class="flex items-center text-white/20"><span class="material-symbols-outlined text-xs">compare_arrows</span></div>
+                                <div class="flex items-center text-white/20"><span class="material-symbols-outlined text-xs">arrow_forward</span></div>
                                 <div class="flex-1 p-2 border border-white/5 bg-black/40">
-                                    <span class="font-label-mono-xs text-[7px] text-white/50 uppercase block mb-1">ACTUALLY DOES</span>
-                                    <span id="identity-gap-does" class="text-[10px] text-white/80">Minor UI tweaks</span>
+                                    <span class="font-label-mono-xs text-[7px] text-white/50 uppercase block mb-1">SCHEDULED</span>
+                                    <span id="identity-gap-does" class="text-[10px] text-white/80">--</span>
                                 </div>
                             </div>
-                            <span id="identity-gap" class="hidden"></span>
                         </div>
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label flex items-center">// Values in Conflict</span>
-                            <span id="identity-conflict" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Autonomy desires vs external validation</span>
+                            <span class="whoop-label flex items-center">// Goal Orbiting Signals</span>
+                            <span id="identity-orbiting" class="whoop-value !text-left !max-w-full text-white/70 font-normal">None detected</span>
                         </div>
                         <div class="whoop-metric-row flex-col !items-start gap-1">
-                            <span class="whoop-label">Self-Narrative Drift</span>
+                            <span class="whoop-label">Say-Do Trajectory</span>
                             <div class="flex items-center gap-2 mt-1">
-                                <span class="font-label-mono-xs text-white/60">[↑]</span>
-                                <span id="identity-narrative" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Calibrating...</span>
+                                <span class="font-label-mono-xs text-white/60">[=]</span>
+                                <span id="identity-narrative" class="whoop-value !text-left !max-w-full text-white/70 font-normal">Calibrating baseline...</span>
                             </div>
                         </div>
                     </div>
@@ -1075,21 +1603,21 @@
                 <div class="whoop-section-header mb-2">
                     <div class="whoop-section-icon"><span class="material-symbols-outlined text-sm">lightbulb</span></div>
                     <div>
-                        <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">What Vāk Sees</h3>
-                        <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// REFLECTIVE_SYNTHESIS</span>
+                        <h3 class="font-label-mono-sm text-xs uppercase text-white tracking-wider font-semibold">Actionable Receipts & Next Steps</h3>
+                        <span class="font-label-mono-xs text-[8px] text-white/25 uppercase">// EXECUTION_INSIGHTS</span>
                     </div>
                 </div>
                 <div id="whoop-insights" class="space-y-0">
                     <div class="whoop-insight-card">
-                        <p class="font-body-md text-sm text-white/90 leading-relaxed">Analyzing conversation transcript...</p>
+                        <p class="font-body-md text-sm text-white/90 leading-relaxed">No commitments logged yet. Start a session in the terminal to set today's commitments.</p>
                     </div>
                 </div>
             </div>
 
             <!-- Footer Watermark -->
             <div class="flex justify-between items-center pt-4 border-t border-white/5 mt-2">
-                <span class="font-label-mono-xs text-[8px] text-white/15 uppercase tracking-widest">VĀK COGNITIVE ENGINE v0.1</span>
-                <span class="font-label-mono-xs text-[8px] text-white/15 uppercase tracking-widest">ALL METRICS RELATIVE TO YOUR PERSONAL BASELINE</span>
+                <span class="font-label-mono-xs text-[8px] text-white/25 uppercase tracking-widest">VĀK COMMITMENT ENGINE v0.1</span>
+                <span class="font-label-mono-xs text-[8px] text-white/25 uppercase tracking-widest">RECEIPTS OVER LECTURES · DATA OVER GUILT</span>
             </div>
 
             </div>
@@ -1167,7 +1695,8 @@
                 </button>
             </div>
 
-            <!-- Local Hosting Guest Mode Bypass Container -->
+            <!-- DEV_ONLY_START -->
+            <!-- Local Hosting Guest Mode Bypass Container (Gated at build time; stripped from production bundle) -->
             <div id="auth-local-guest-container" class="hidden mt-6 pt-5 border-t border-white/10">
                 <div class="p-3.5 bg-electric-blue/10 border border-electric-blue/40 flex flex-col gap-2">
                     <div class="flex items-center gap-1.5 text-electric-blue font-mono text-[10px]">
@@ -1177,8 +1706,235 @@
                     <p class="font-label-mono-xs text-[9px] text-white/60 leading-relaxed">
                         Running on localhost. You can bypass Firebase Auth and test all Vāk voice and terminal features directly in Guest Mode.
                     </p>
-                    <button type="button" id="auth-local-guest-btn" class="w-full py-2 bg-electric-blue/20 hover:bg-electric-blue hover:text-white border border-electric-blue/60 text-electric-blue font-label-mono-xs text-[10px] uppercase font-bold tracking-wider transition-all duration-300" onclick="continueAsLocalGuest()">
-                        ⚡ BYPASS AUTH (LOCAL GUEST MODE)
+                    <button type="button" id="auth-local-guest-btn" class="w-full py-2 bg-electric-blue/20 hover:bg-electric-blue hover:text-white border border-electric-blue/60 text-electric-blue font-label-mono-xs text-[10px] uppercase font-bold tracking-wider transition-all duration-300 flex items-center justify-center gap-2" onclick="continueAsLocalGuest()">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                        <span>BYPASS AUTH (LOCAL GUEST MODE)</span>
+                    </button>
+                </div>
+            </div>
+            <!-- DEV_ONLY_END -->
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────
+         MODAL: TIME SETTER (Flexible Plan Delay)
+         ───────────────────────────────────────────── -->
+    <div id="time-setter-modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-[120] flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+        <div class="bg-[#050508] border border-electric-blue/50 w-full max-w-lg flex flex-col relative rounded-none p-6 md:p-8" style="box-shadow: 0 0 60px rgba(46, 91, 255, 0.2), inset 0 1px 0 rgba(255,255,255,0.1);">
+            <!-- Corner Brackets -->
+            <div class="absolute -top-1 -left-1 w-3 h-3 border-t-2 border-l-2 border-electric-blue"></div>
+            <div class="absolute -top-1 -right-1 w-3 h-3 border-t-2 border-r-2 border-electric-blue"></div>
+            <div class="absolute -bottom-1 -left-1 w-3 h-3 border-b-2 border-l-2 border-electric-blue"></div>
+            <div class="absolute -bottom-1 -right-1 w-3 h-3 border-b-2 border-r-2 border-electric-blue"></div>
+
+            <!-- Modal Header -->
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-electric-blue animate-pulse"></span>
+                        <span class="font-mono text-electric-blue uppercase tracking-widest text-[9px]">// TIME_SETTER_CALIBRATOR.SYS</span>
+                    </div>
+                    <h2 class="font-['Manrope'] text-xl md:text-2xl font-light tracking-tight text-white">Delay or Reschedule Commitment</h2>
+                    <p class="font-mono text-[10px] text-white/50 mt-1 uppercase tracking-wider">Granular temporal shift · Preserves daily capacity budget</p>
+                </div>
+                <button class="text-white/40 hover:text-white transition-all cursor-pointer select-none p-1" onclick="closeTimeSetterModal()">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <input type="hidden" id="time-setter-commitment-id">
+
+            <!-- Active Task Info Card -->
+            <div class="p-3.5 bg-black/80 border border-white/10 mb-5">
+                <span class="font-mono text-[9px] text-white/40 uppercase block mb-1">// TARGET_COMMITMENT</span>
+                <div id="time-setter-task-title" class="font-['Manrope'] text-sm font-medium text-white mb-1">Loading task...</div>
+                <div class="flex items-center gap-3 font-mono text-[10px] text-white/60">
+                    <span>SCHEDULED: <span id="time-setter-current-time" class="text-electric-blue font-bold">--:--</span></span>
+                    <span class="text-white/20">|</span>
+                    <span id="time-setter-defer-count">DEFERRED: 0× (MAX 3)</span>
+                </div>
+            </div>
+
+            <!-- 1. Quick Offset Chips -->
+            <div class="mb-5">
+                <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-2">// QUICK_SHIFT_PRESETS</label>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    <button type="button" class="time-shift-chip py-2 px-2 border border-white/15 hover:border-electric-blue font-mono text-[11px] text-white/80 hover:text-white hover:bg-electric-blue/10 transition-all text-center cursor-pointer" onclick="setTimeSetterShiftMinutes(15)">+15 MIN</button>
+                    <button type="button" class="time-shift-chip py-2 px-2 border border-electric-blue bg-electric-blue/20 font-mono text-[11px] text-white font-bold transition-all text-center cursor-pointer" onclick="setTimeSetterShiftMinutes(30)">+30 MIN</button>
+                    <button type="button" class="time-shift-chip py-2 px-2 border border-white/15 hover:border-electric-blue font-mono text-[11px] text-white/80 hover:text-white hover:bg-electric-blue/10 transition-all text-center cursor-pointer" onclick="setTimeSetterShiftMinutes(45)">+45 MIN</button>
+                    <button type="button" class="time-shift-chip py-2 px-2 border border-white/15 hover:border-electric-blue font-mono text-[11px] text-white/80 hover:text-white hover:bg-electric-blue/10 transition-all text-center cursor-pointer" onclick="setTimeSetterShiftMinutes(60)">+1 HOUR</button>
+                    <button type="button" class="time-shift-chip py-2 px-2 border border-white/15 hover:border-electric-blue font-mono text-[11px] text-white/80 hover:text-white hover:bg-electric-blue/10 transition-all text-center cursor-pointer" onclick="setTimeSetterShiftMinutes(120)">+2 HOURS</button>
+                </div>
+            </div>
+
+            <!-- 2. Granular Minute Stepper & Exact Clock Setter -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-1.5">// CUSTOM_MINUTES_STEPPER</label>
+                    <div class="flex items-center border border-white/15 bg-black/80">
+                        <button type="button" class="px-3 py-2 text-white/60 hover:text-white hover:bg-white/5 font-mono text-sm border-r border-white/15 cursor-pointer" onclick="adjustTimeSetterMinutes(-15)">-15</button>
+                        <input type="number" id="time-setter-minutes-input" value="30" min="5" max="360" step="5" class="w-full bg-transparent border-0 text-center font-mono text-xs text-white focus:ring-0 p-2" onchange="syncTimeSetterFromMinutes()">
+                        <span class="text-white/40 font-mono text-[10px] pr-2">min</span>
+                        <button type="button" class="px-3 py-2 text-white/60 hover:text-white hover:bg-white/5 font-mono text-sm border-l border-white/15 cursor-pointer" onclick="adjustTimeSetterMinutes(15)">+15</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-1.5">// EXACT_CLOCK_TIME</label>
+                    <input type="time" id="time-setter-clock-input" class="w-full bg-black/80 border border-white/15 focus:border-electric-blue px-3 py-2 text-xs text-white font-mono focus:outline-none focus:ring-1 focus:ring-electric-blue transition-all" onchange="syncTimeSetterFromClock()">
+                </div>
+            </div>
+
+            <!-- 3. Postpone to Tomorrow -->
+            <div class="mb-5">
+                <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-1.5">// POSTPONE_TO_NEXT_CYCLE</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" class="py-2 px-3 border border-white/10 hover:border-white/30 text-white/70 hover:text-white font-mono text-[10px] uppercase text-left transition-all bg-black/40 flex items-center justify-between cursor-pointer" onclick="setTimeSetterPostpone('tomorrow_same')">
+                        <span>TOMORROW SAME TIME</span>
+                        <svg class="w-3.5 h-3.5 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                    <button type="button" class="py-2 px-3 border border-white/10 hover:border-white/30 text-white/70 hover:text-white font-mono text-[10px] uppercase text-left transition-all bg-black/40 flex items-center justify-between cursor-pointer" onclick="setTimeSetterPostpone('tomorrow_morning')">
+                        <span>TOMORROW MORNING (09:00)</span>
+                        <svg class="w-3.5 h-3.5 text-white/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. Reason Tag (Feeds Longitudinal Divergence Model) -->
+            <div class="mb-6">
+                <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-1.5">// FRICTION_REASON (OPTIONAL · CALIBRATES ENGINE)</label>
+                <div class="flex flex-wrap gap-1.5" id="time-setter-reason-chips">
+                    <button type="button" class="reason-chip px-2.5 py-1 border border-white/10 hover:border-white/20 font-mono text-[9px] text-white/60 uppercase transition-all bg-black/30 cursor-pointer" onclick="selectTimeSetterReason('meeting_overrun')">Meeting Overrun</button>
+                    <button type="button" class="reason-chip px-2.5 py-1 border border-white/10 hover:border-white/20 font-mono text-[9px] text-white/60 uppercase transition-all bg-black/30 cursor-pointer" onclick="selectTimeSetterReason('energy_dip')">Energy Dip</button>
+                    <button type="button" class="reason-chip px-2.5 py-1 border border-white/10 hover:border-white/20 font-mono text-[9px] text-white/60 uppercase transition-all bg-black/30 cursor-pointer" onclick="selectTimeSetterReason('urgent_interruption')">Urgent Interruption</button>
+                    <button type="button" class="reason-chip px-2.5 py-1 border border-white/10 hover:border-white/20 font-mono text-[9px] text-white/60 uppercase transition-all bg-black/30 cursor-pointer" onclick="selectTimeSetterReason('scope_too_big')">Scope Too Big</button>
+                </div>
+                <input type="hidden" id="time-setter-selected-reason" value="">
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-3">
+                <button type="button" class="flex-1 py-3 border border-white/20 text-white/70 hover:text-white font-mono text-xs uppercase tracking-wider transition-all cursor-pointer" onclick="closeTimeSetterModal()">
+                    CANCEL
+                </button>
+                <button type="button" id="time-setter-apply-btn" class="flex-1 py-3 bg-electric-blue hover:bg-white hover:text-electric-blue text-white font-mono text-xs uppercase tracking-wider font-semibold transition-all border border-electric-blue cursor-pointer" onclick="applyTimeSetterShift()">
+                    APPLY TIME SHIFT
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────
+         MODAL: MISS DIAGNOSIS (8-Point Blocker Taxonomy)
+         ───────────────────────────────────────────── -->
+    <div id="miss-diagnosis-modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-[120] flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+        <div class="bg-[#050508] border border-amber-500/50 w-full max-w-lg flex flex-col relative rounded-none p-6 md:p-8" style="box-shadow: 0 0 60px rgba(245, 158, 11, 0.15), inset 0 1px 0 rgba(255,255,255,0.1);">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span class="font-mono text-amber-400 uppercase tracking-widest text-[9px]">// ROOT_CAUSE_DIAGNOSIS.SYS</span>
+                    </div>
+                    <h2 class="font-['Manrope'] text-xl md:text-2xl font-light tracking-tight text-white">Diagnose Missed Task</h2>
+                    <p class="font-mono text-[10px] text-white/50 mt-1 uppercase tracking-wider">No lectures · Data over guilt · 8-point root cause analysis</p>
+                </div>
+                <button class="text-white/40 hover:text-white transition-all cursor-pointer select-none p-1" onclick="closeMissDiagnosisModal()">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <input type="hidden" id="miss-commitment-id">
+
+            <!-- Target Task Preview -->
+            <div class="p-3 bg-black/80 border border-white/10 mb-4">
+                <span class="font-mono text-[9px] text-white/40 uppercase block mb-1">// MISSED_TASK</span>
+                <div id="miss-task-title" class="font-['Manrope'] text-sm font-medium text-white">Loading task...</div>
+            </div>
+
+            <!-- 8-Point Taxonomy Radio/Buttons -->
+            <div class="space-y-2 mb-5">
+                <label class="block font-mono text-[9px] text-white/50 uppercase tracking-wider mb-1">// SELECT_ROOT_CAUSE</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="miss-reason-options">
+                    <button type="button" class="miss-opt p-2.5 border border-amber-500 bg-amber-500/10 text-left font-mono text-[11px] text-white cursor-pointer" onclick="selectMissReason('too_big', this)">
+                        <div class="font-bold text-amber-400">1. TOO BIG / UNDERESTIMATED</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Task needed more time than planned</div>
+                    </button>
+                    <button type="button" class="miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer" onclick="selectMissReason('low_energy', this)">
+                        <div class="font-bold text-white/90">2. LOW STARTING ENERGY</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Friction starting / low battery</div>
+                    </button>
+                    <button type="button" class="miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer" onclick="selectMissReason('overplanned', this)">
+                        <div class="font-bold text-white/90">3. OVERPLANNED CAPACITY</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Exceeded daily focus ceiling</div>
+                    </button>
+                    <button type="button" class="miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer" onclick="selectMissReason('unclear_next_step', this)">
+                        <div class="font-bold text-white/90">4. VAGUE NEXT STEP</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Unclear first physical action</div>
+                    </button>
+                    <button type="button" class="miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer" onclick="selectMissReason('avoidance', this)">
+                        <div class="font-bold text-white/90">5. AVOIDANCE / ANXIETY</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Perfectionism or emotional barrier</div>
+                    </button>
+                    <button type="button" class="miss-opt p-2.5 border border-white/10 hover:border-white/30 text-left font-mono text-[11px] text-white/70 hover:text-white cursor-pointer" onclick="selectMissReason('external_event', this)">
+                        <div class="font-bold text-white/90">6. EXTERNAL INTERRUPTION</div>
+                        <div class="text-[9px] text-white/50 mt-0.5">Emergency or dependency blocker</div>
+                    </button>
+                </div>
+                <input type="hidden" id="selected-miss-reason" value="too_big">
+            </div>
+
+            <!-- Adaptive Action Preview -->
+            <div class="p-3 bg-amber-500/5 border border-amber-500/20 mb-6 font-mono text-[10px] text-amber-300/80 leading-relaxed">
+                // ADAPTIVE GUARDRAIL: Tomorrow's schedule will automatically activate the 2-minute minimum win rule and shrink this routine to prevent consecutive misses.
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3">
+                <button type="button" class="flex-1 py-3 border border-white/20 text-white/70 hover:text-white font-mono text-xs uppercase tracking-wider transition-all cursor-pointer" onclick="closeMissDiagnosisModal()">
+                    CANCEL
+                </button>
+                <button type="button" class="flex-1 py-3 bg-amber-500 hover:bg-white hover:text-black text-black font-mono text-xs uppercase tracking-wider font-bold transition-all border border-amber-500 cursor-pointer" onclick="submitMissDiagnosis()">
+                    RECORD DIAGNOSIS
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────────
+         MODAL: EVENING CLOSEOUT
+         ───────────────────────────────────────────── -->
+    <div id="closeout-modal" class="fixed inset-0 bg-black/90 backdrop-blur-xl z-[120] flex items-center justify-center p-4 transition-all duration-300 opacity-0 pointer-events-none">
+        <div class="bg-[#050508] border border-white/15 w-full max-w-2xl flex flex-col relative rounded-none p-6 md:p-8 max-h-[90vh] overflow-y-auto" style="box-shadow: 0 0 60px rgba(46, 91, 255, 0.15);">
+            <div class="flex justify-between items-start mb-6 border-b border-white/10 pb-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-electric-blue animate-pulse"></span>
+                        <span class="font-mono text-electric-blue uppercase tracking-widest text-[9px]">// EVENING_CLOSEOUT_LOOP.SYS</span>
+                    </div>
+                    <h2 class="font-['Manrope'] text-xl md:text-2xl font-light tracking-tight text-white">Evening Commitment Closeout</h2>
+                    <p class="font-mono text-[10px] text-white/50 mt-1 uppercase tracking-wider">3-minute loop · Review commitments · Calibrate tomorrow's capacity</p>
+                </div>
+                <button class="text-white/40 hover:text-white transition-all cursor-pointer select-none p-1" onclick="closeCloseoutModal()">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+
+            <!-- List of Today's Items to Close Out -->
+            <div id="closeout-items-list" class="space-y-3 mb-6">
+                <!-- Rendered dynamically -->
+                <div class="p-6 border border-white/10 text-center font-mono text-xs text-white/40 uppercase">
+                    // LOADING TODAY'S COMMITMENTS FOR CLOSEOUT...
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-between items-center pt-4 border-t border-white/10">
+                <span class="font-mono text-[10px] text-white/40 uppercase">RULE: NEVER MISS TWICE</span>
+                <div class="flex gap-3">
+                    <button type="button" class="px-5 py-2.5 border border-white/20 text-white/70 hover:text-white font-mono text-xs uppercase tracking-wider transition-all cursor-pointer" onclick="closeCloseoutModal()">
+                        DISMISS
+                    </button>
+                    <button type="button" class="px-6 py-2.5 bg-electric-blue hover:bg-white hover:text-electric-blue text-white font-mono text-xs uppercase tracking-wider font-semibold transition-all border border-electric-blue cursor-pointer" onclick="completeCloseout()">
+                        CONFIRM CLOSEOUT
                     </button>
                 </div>
             </div>
@@ -1188,6 +1944,24 @@
     <!-- Firebase App and Auth SDKs (v10 compat) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-    <script src="app.js"></script>
+    <!-- Inlined Navigation Safety Fallback (ensures view switching works regardless of browser script caching) -->
+    <script>
+        function inlineSwitchViewFallback(viewId) {
+            document.querySelectorAll('.view-content').forEach(function(el) { el.classList.remove('active'); });
+            var target = document.getElementById('view-' + viewId);
+            if (target) target.classList.add('active');
+            document.querySelectorAll('header nav button').forEach(function(b) {
+                b.className = 'text-white/60 font-medium font-label-mono-sm text-label-mono-sm uppercase hover:text-white transition-all duration-300 cursor-pointer';
+            });
+            var activeBtn = document.getElementById('nav-' + viewId);
+            if (activeBtn) {
+                activeBtn.className = 'text-electric-blue font-bold border-b-2 border-electric-blue pb-1 font-label-mono-sm text-label-mono-sm uppercase transition-all duration-300 cursor-pointer';
+            }
+        }
+        if (typeof window.switchView !== 'function') {
+            window.switchView = inlineSwitchViewFallback;
+        }
+    </script>
+    <script src="app.js?v=2.2.1"></script>
 </body>
 </html>
