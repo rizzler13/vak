@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # --- TTS ---
     use_local_tts: bool = True  # Kokoro by default (free)
     kokoro_voice: str = "af_heart"  # Kokoro voice preset
+    edge_voice_en: str = "en-IN-NeerjaNeural"
+    edge_voice_hi: str = "hi-IN-SwaraNeural"
+    edge_voice_kn: str = "kn-IN-SapnaNeural"
     cartesia_voice_id: str = "a0e99841-438c-4a64-b679-ae501e7d6091"  # Cartesia voice
     cartesia_model_id: str = "sonic-2"
 

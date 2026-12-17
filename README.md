@@ -53,11 +53,11 @@ The longer reasoning behind these choices is in [DECISIONS.md](DECISIONS.md).
 | Backend | Python, FastAPI, WebSockets, SQLite (Turso in production) |
 | STT | Deepgram Nova-2, or local `mlx-whisper` on Apple Silicon |
 | LLM | Groq, with fallback to Cerebras and then OpenRouter |
-| TTS | Kokoro (local, default), Cartesia, Edge-TTS for Indic voices |
+| TTS | Cartesia if keyed, else Edge-TTS (EN/HI/KN); Kokoro for local dev |
 | Frontend | Vanilla HTML/JS, Tailwind, Web Audio API |
 | Auth | Firebase (Google + email) |
 | Integrations | Google Calendar, Telegram, Notion |
-| Hosting | Hugging Face Spaces (Docker) + Turso |
+| Hosting | Render free web service (Docker) + Turso |
 
 The stack is picked so everything can run on free tiers.
 
@@ -127,8 +127,8 @@ anything is committed. Full results are in
 
 ## Deployment
 
-Runs free on a Hugging Face Docker Space, with data in Turso (hosted SQLite).
-No card needed for either.
+Runs free on Render (Docker web service, no card) with data in Turso
+(hosted SQLite). `render.yaml` describes the service.
 
 One-time setup:
 
@@ -138,21 +138,22 @@ One-time setup:
    turso db show --url vak          # -> TURSO_DATABASE_URL
    turso db tokens create vak       # -> TURSO_AUTH_TOKEN
    ```
-2. `hf auth login` with a write token.
-3. Add `<user>-<space>.hf.space` to Firebase → Authentication → Authorized domains.
+2. On render.com: New → Blueprint → pick this repo. Paste the keys from
+   `.env` when asked (or Environment → "Add from .env").
+3. Add `<service>.onrender.com` to Firebase → Authentication → Authorized domains.
+4. On cron-job.org, ping `https://<service>.onrender.com/health` every 10 minutes.
+   Free services sleep after 15 idle minutes and take about a minute to wake.
 
-Deploy (creates the Space on first run, copies keys from `.env` into Space secrets):
+Every push to `main` redeploys. Check a deploy with the voice smoke test:
 
 ```bash
-./deploy/deploy_hf.sh <hf-user>/vak
-python deploy/test_ws.py https://<hf-user>-vak.hf.space   # voice smoke test
+python deploy/test_ws.py https://<service>.onrender.com
 ```
 
 The `Dockerfile` builds the production frontend with `deploy/build_frontend.py`,
 which strips the localhost guest login, and serves it from the same container.
-Free Spaces sleep after 48h with no traffic; a cron-job.org ping to `/health`
-keeps it awake. Spaces on the free tier must be public, so the code is visible
-there; API keys live in Space secrets.
+The free instance has 512MB RAM, so Kokoro is off there; TTS uses Cartesia if
+`CARTESIA_API_KEY` is set, otherwise free Edge-TTS voices.
 
 ## Privacy
 
@@ -179,5 +180,5 @@ backend/app/
 web_test/         frontend
 evals/            extraction eval set, STT benchmark
 tests/            unit, property and end-to-end tests
-deploy/           Hugging Face deploy, frontend build, voice smoke test
+deploy/           frontend build, voice smoke test
 ```

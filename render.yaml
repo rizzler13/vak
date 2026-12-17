@@ -1,0 +1,30 @@
+# Render Blueprint: one free Docker web service.
+# Secrets are marked sync: false, so Render asks for them on first deploy
+# (or paste .env under Environment → "Add from .env").
+services:
+  - type: web
+    name: vak
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: CARTESIA_API_KEY
+        sync: false

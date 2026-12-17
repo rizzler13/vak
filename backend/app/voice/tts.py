@@ -1,11 +1,12 @@
 """
 vāk — Text-to-Speech Engines
 
-Two engines:
-1. KokoroTTS — local, offline, ~82MB model, runs on CPU. Free.
+Engines:
+1. KokoroTTS — local, offline, ~300MB model, runs on CPU. Free. Needs ~1GB RAM.
 2. CartesiaTTS — streaming API, lower latency, costs money.
+3. EdgeTTS — free cloud neural voices (EN/HI/KN). Default on small hosts.
 
-Both produce WAV audio bytes.
+Kokoro and Cartesia produce WAV, EdgeTTS produces MP3.
 """
 
 import io
@@ -60,25 +61,36 @@ class EdgeTTS(TTSEngine):
     Supports native Kannada ('kn-IN-GaganNeural' / 'kn-IN-SapnaNeural') and Hindi.
     """
 
-    def __init__(self, voice: str = "kn-IN-GaganNeural"):
+    def __init__(self, voice: str | None = None):
+        # None = pick the voice from the script of each sentence
         self._voice = voice
+
+    def _voice_for(self, text: str) -> str:
+        if self._voice:
+            return self._voice
+        if contains_kannada(text):
+            return settings.edge_voice_kn
+        if any("\u0900" <= ch <= "\u097F" for ch in text):
+            return settings.edge_voice_hi
+        return settings.edge_voice_en
 
     async def synthesize(self, text: str) -> bytes:
         if not text or not text.strip():
             return b""
 
+        voice = self._voice_for(text)
         t_start = time.perf_counter()
         try:
             import edge_tts
 
-            communicate = edge_tts.Communicate(text, voice=self._voice)
+            communicate = edge_tts.Communicate(text, voice=voice)
             chunks = []
             async for chunk in communicate.stream():
                 if chunk["type"] == "audio":
                     chunks.append(chunk["data"])
             audio_bytes = b"".join(chunks)
             elapsed = (time.perf_counter() - t_start) * 1000
-            logger.info(f"EdgeTTS ({self._voice}): {elapsed:.0f}ms for {len(text)} chars ({len(audio_bytes)} bytes)")
+            logger.info(f"EdgeTTS ({voice}): {elapsed:.0f}ms for {len(text)} chars ({len(audio_bytes)} bytes)")
             return audio_bytes
         except Exception as e:
             logger.error(f"EdgeTTS synthesis failed: {e}", exc_info=True)
@@ -236,19 +248,17 @@ class CartesiaTTS(TTSEngine):
 
 
 def get_tts_engine() -> TTSEngine:
-    """Factory: return the appropriate TTS engine based on config."""
-    # Prioritize Cartesia for ultra-low latency voice (~400ms) if API key is provided
+    """Factory: Cartesia if keyed, else Kokoro when local TTS is on, else free EdgeTTS."""
     if settings.cartesia_api_key:
         try:
             return CartesiaTTS()
         except Exception as e:
-            logger.warning(f"CartesiaTTS init failed ({e}), falling back to local Kokoro")
+            logger.warning(f"CartesiaTTS init failed ({e}), falling back")
 
     if settings.use_local_tts:
         try:
             return KokoroTTS()
         except Exception as e:
-            logger.warning(f"KokoroTTS failed ({e}), trying Cartesia")
+            logger.warning(f"KokoroTTS failed ({e}), falling back to EdgeTTS")
 
-    # Fallback to local
-    return KokoroTTS()
+    return EdgeTTS()
