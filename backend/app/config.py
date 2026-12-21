@@ -41,6 +41,11 @@ class Settings(BaseSettings):
 
     # --- LLM ---
     groq_model: str = "qwen/qwen3.8-27b"
+    # Tried in order for agent tool turns (each Groq model has its own free quota)
+    groq_tool_models: str = "openai/gpt-oss-120b,openai/gpt-oss-20b"
+    # Optional free fallback: Google AI Studio key (OpenAI-compatible endpoint)
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
     cerebras_model: str = "qwen-3.8-27b"
     openrouter_model: str = "google/gemini-2.5-flash"
 
@@ -79,7 +84,14 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_webhook_secret: str = ""
 
-    # --- Google Calendar ---
+    # --- Google OAuth (per-user Calendar + Gmail) ---
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    public_base_url: str = "http://localhost:8000"  # used for the OAuth redirect
+    app_secret: str = ""  # signs OAuth state and encrypts stored tokens
+    cron_secret: str = ""  # required header (X-Cron-Secret) for cron-triggered endpoints
+
+    # --- Google Calendar (legacy single-token mode) ---
     google_calendar_credentials_json: str = ""
     google_calendar_token_json: str = ""
 
@@ -105,6 +117,7 @@ class Settings(BaseSettings):
             "telegram": bool(self.telegram_bot_token),
             "google_calendar": bool(self.google_calendar_token_json or self.google_calendar_credentials_json),
             "notion": bool(self.notion_api_key),
+            "google_oauth": bool(self.google_client_id and self.google_client_secret and self.app_secret),
             "turso": bool(self.turso_database_url),
         }
 

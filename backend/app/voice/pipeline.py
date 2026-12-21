@@ -8,6 +8,7 @@ Each sentence is synthesized as soon as it's complete from the LLM,
 giving us audio output while the model is still generating.
 """
 
+import re
 import time
 import logging
 import asyncio
@@ -16,7 +17,7 @@ from dataclasses import dataclass, field
 
 from app.llm.llm_router import LLMRouter
 from app.llm.prompts import build_messages, get_opening_prompt
-from app.llm.agent_tools import AgentActionExtractor
+from app.llm.agent import Agent
 from app.voice.stt import STTEngine
 from app.voice.tts import TTSEngine
 from app.storage.history_store import HistoryStore
@@ -64,6 +65,7 @@ class SessionState:
     action_plan: dict | None = None
     title: str = ""
     title_generated: bool = False
+    agent_state: dict = field(default_factory=dict)
 
     def add_exchange(self, user_text: str, assistant_text: str):
         """Add a user/assistant exchange to history."""
@@ -78,26 +80,15 @@ class SessionState:
         return self.history[-max_messages:]
 
 
-ACTIONABLE_KEYWORDS = (
-    "api", "endpoint", "architecture", "flow", "diagram", "docker", "dockerfile",
-    "db", "database", "schema", "table", "sql", "function", "code", "command",
-    "cli", "terminal", "bug", "error", "exception", "fix", "test", "deploy",
-    "deployment", "task", "todo", "pipeline", "build", "config", "yaml", "yml",
-    "json", "git", "commit", "branch", "pr", "pull request", "refactor", "setup",
-    "install", "implement", "script", "frontend", "backend", "auth", "server",
-    "fastapi", "react", "html", "css", "websocket", "aws", "s3", "cloudfront",
-    "step", "steps", "plan", "how to", "create", "generate", "write", "check", "run",
-    "schedule", "routine", "morning", "dsa", "sadhana", "meditate", "workout", "gym",
-    "study", "calendar", "timeline", "target", "solve", "breakdown", "timeblock", "protocol"
-)
+def _speakable(text: str) -> str:
+    """Strip markdown so TTS doesn't read symbols aloud."""
+    text = re.sub(r"[*_`#>]+", "", text)
+    text = re.sub(r"^\s*(?:[-•]|\d+\.)\s+", "", text, flags=re.M)
+    return re.sub(r"\s+", " ", text).strip()
 
 
-def _is_actionable_exchange(user_text: str, assistant_text: str) -> bool:
-    """Frugal check: determine if exchange contains technical/actionable content."""
-    combined = (user_text + " " + assistant_text).lower()
-    if "`" in combined or "{" in combined or "$" in combined:
-        return True
-    return any(kw in combined for kw in ACTIONABLE_KEYWORDS)
+def _split_sentences(text: str) -> list[str]:
+    return [s for s in re.split(r"(?<=[.!?।])\s+", text) if s.strip()]
 
 
 class VoicePipeline:
@@ -117,7 +108,8 @@ class VoicePipeline:
         self._stt = stt_engine
         self._tts = tts_engine
         self._llm = llm_client
-        self._agent = AgentActionExtractor(llm_router=self._llm)
+        self._agent = Agent(self._llm)
+        self._prefetched: dict[tuple[int, str], asyncio.Task] = {}
         self._sessions: dict[str, SessionState] = {}
         self._storage = HistoryStore()
 
@@ -183,179 +175,31 @@ class VoicePipeline:
         except Exception as e:
             logger.error(f"Failed to update insights in background: {e}", exc_info=True)
 
-    async def _update_action_plan_background(
-        self,
-        user_text: str,
-        assistant_text: str,
-        history: list[dict],
-        session: SessionState,
-        on_meta=None,
-        user_id: str = "default",
-        session_id: str = "default",
-    ):
-        """Asynchronously analyze conversation, generate actionable plan/tasks, and stream to client."""
-        # Frugality gate: skip LLM extraction if exchange is purely conversational
-        if not _is_actionable_exchange(user_text, assistant_text):
-            logger.debug("Skipping action plan extraction: exchange is purely conversational.")
-            return
-
+    async def _respond(
+        self, messages: list[dict], user_text: str, session: SessionState, user_id: str | None, on_meta=None
+    ) -> AsyncGenerator[str, None]:
+        """Agent turn (tools allowed), spoken sentence by sentence. Plain streaming if the agent fails."""
         try:
-            plan = await self._agent.extract_action_plan(user_text, assistant_text, history)
-            if plan:
-                session.action_plan = plan
-                if on_meta:
-                    await on_meta({"type": "action_plan", "data": plan})
-
-                # Automatically persist planned schedule blocks into CommitmentStore
-                if user_id:
-                    self._sync_plan_to_commitments(user_id, plan, session_id, session=session, user_text=user_text)
-        except Exception as e:
-            logger.error(f"Failed to update action plan in background: {e}", exc_info=True)
-
-    def _sync_plan_to_commitments(
-        self, user_id: str, plan: dict, session_id: str, session: SessionState | None = None, user_text: str = ""
-    ):
-        """Sync tasks from an extracted action plan into the user's active commitment store, calendar, and Notion."""
-        try:
-            import re
-            from datetime import datetime, date, timedelta, time as dt_time
-            from zoneinfo import ZoneInfo
-            from app.config import settings
-            from app.llm.temporal import resolve_due_date
-            from app.storage.commitment_store import get_commitment_store
-            from app.models.commitment import Commitment
-
-            store = get_commitment_store()
-            tasks = plan.get("tasks", [])
-            if not tasks:
-                return
-
-            existing = store.get_active_commitments(user_id)
-            existing_texts = {c.text_en.lower().strip() for c in existing}
-
-            # Day comes from what the user said ("tomorrow", "naale", "kal"), in their timezone
-            tz = ZoneInfo(settings.user_timezone)
-            now = datetime.now(tz)
-            day_iso, _ = resolve_due_date(user_text, user_text, now)
-            today = datetime.fromisoformat(day_iso).date() if day_iso else now.date()
-
-            DISALLOWED_PREFIXES = (
-                "instruct", "provide", "generate", "identify", "await", "acknowledge",
-                "receive", "structure", "select", "wait for", "parse", "sync", "define",
-                "ask user", "tell user", "confirm sync", "dsa block with"
+            reply = await self._agent.run(
+                messages, user_id or "default", session.agent_state, user_text=user_text, on_event=on_meta
             )
-
-            for t in tasks:
-                raw_text = t.get("text", "").strip()
-                if not raw_text or raw_text.lower() in existing_texts:
-                    continue
-
-                # Ignore fragments or junk
-                if len(raw_text) < 3 or raw_text in (").", ")", "]", "}"):
-                    continue
-
-                # Filter out assistant/bot meta instructions
-                low_raw = raw_text.lower().strip()
-                if any(low_raw.startswith(p) for p in DISALLOWED_PREFIXES):
-                    continue
-
-                # Parse time range like "06:30 - 07:00: Sadhana" or "1. 07:00 - 08:00: Running"
-                time_match = re.search(r"(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?\s*[:\-]?\s*(.*)", raw_text)
-
-                due_at = None
-                effort_min = 30
-                clean_title = raw_text
-
-                if time_match:
-                    start_h, start_m, end_h, end_m, rest = time_match.groups()
-                    if rest and rest.strip():
-                        clean_title = rest.strip()
-
-                    try:
-                        sh, sm = int(start_h), int(start_m)
-                        start_dt = datetime.combine(today, dt_time(sh, sm), tzinfo=tz)
-                        if start_dt < now:
-                            # A block that already passed today means the next occurrence
-                            start_dt += timedelta(days=1)
-                        due_at = start_dt.isoformat()
-
-                        if end_h and end_m:
-                            eh, em = int(end_h), int(end_m)
-                            end_dt = datetime.combine(start_dt.date(), dt_time(eh, em), tzinfo=tz)
-                            diff = (end_dt - start_dt).total_seconds() / 60
-                            if diff > 0:
-                                effort_min = int(diff)
-                    except Exception:
-                        pass
-
-                # Infer category
-                cat = "other"
-                lower_title = clean_title.lower()
-                if any(k in lower_title for k in ("dsa", "study", "read", "system design", "code", "paper")):
-                    cat = "study"
-                elif any(k in lower_title for k in ("run", "gym", "workout", "sadhana", "meditate", "bath", "walk")):
-                    cat = "health"
-                elif any(k in lower_title for k in ("api", "deploy", "docker", "fix", "bug", "feature", "pr")):
-                    cat = "work"
-
-                comm = Commitment(
-                    user_id=user_id,
-                    text_en=clean_title,
-                    quote_original=raw_text,
-                    state="SCHEDULED" if due_at else "CONFIRMED",
-                    due_at=due_at,
-                    effort_est_min=effort_min,
-                    source_session_id=session_id,
-                    category=cat,
-                )
-                store.create_commitment(comm)
-                existing_texts.add(clean_title.lower())
-                logger.info(f"Auto-synced planned commitment to ledger: '{clean_title}' ({effort_min} min, due: {due_at})")
-
-            # Background Google Calendar sync
-            try:
-                from app.providers.calendar import GoogleCalendarProvider, CalendarEvent
-                cal_provider = GoogleCalendarProvider()
-                for c in store.get_active_commitments(user_id):
-                    if c.due_at and c.source_session_id == session_id:
-                        s_dt = datetime.fromisoformat(c.due_at)
-                        e_dt = s_dt + timedelta(minutes=c.effort_est_min or 30)
-                        ev = CalendarEvent(
-                            id=c.id,
-                            title=c.text_en,
-                            start_time=s_dt,
-                            end_time=e_dt,
-                            description=f"{c.quote_original or c.text_en} | Category: {c.category}",
-                        )
-                        task_c = asyncio.create_task(cal_provider.create_event(user_id, ev))
-                        task_c.add_done_callback(_bg_task_done)
-            except Exception as ce:
-                logger.warning(f"Calendar background sync error: {ce}")
-
-            # Background Notion note sync
-            try:
-                from app.providers.notion import NotionProvider
-                notion = NotionProvider()
-                all_comms = [c.model_dump() for c in store.get_active_commitments(user_id)]
-                h = session.history if session else []
-                ins = session.insights if session else None
-                tit = session.title if session else f"Vāk Strategy — {today.strftime('%b %d')}"
-                task_n = asyncio.create_task(
-                    notion.sync_session_notes(
-                        session_id=session_id,
-                        title=tit,
-                        history=h,
-                        commitments=all_comms,
-                        insights=ins,
-                        user_id=user_id,
-                    )
-                )
-                task_n.add_done_callback(_bg_task_done)
-            except Exception as ne:
-                logger.warning(f"Notion background sync error: {ne}")
-
         except Exception as e:
-            logger.error(f"Failed to sync plan tasks to commitments: {e}", exc_info=True)
+            logger.error(f"Agent turn failed, falling back to plain reply: {e}", exc_info=True)
+            async for sentence in self._llm.stream_sentences(messages):
+                yield _speakable(sentence)
+            return
+        sentences = _split_sentences(_speakable(reply))
+        # Whole reply is known: synthesize every sentence in parallel, play in order
+        for sentence in sentences:
+            key = (id(session), sentence)
+            if key not in self._prefetched:
+                self._prefetched[key] = asyncio.create_task(self._tts.synthesize(sentence))
+        for sentence in sentences:
+            yield sentence
+
+    async def _synthesize(self, session: SessionState, sentence: str) -> bytes:
+        task = self._prefetched.pop((id(session), sentence), None)
+        return await task if task else await self._tts.synthesize(sentence)
 
     async def process(
         self, audio_bytes: bytes, session_id: str = "default", on_meta=None, user_id: str | None = None
@@ -401,7 +245,7 @@ class VoicePipeline:
         full_response = ""
         first_audio = True
 
-        async for sentence in self._llm.stream_sentences(messages):
+        async for sentence in self._respond(messages, user_text, session, user_id, on_meta):
             if first_audio:
                 metrics.llm_first_token_ms = (
                     time.perf_counter() - t_pipeline_start
@@ -409,7 +253,7 @@ class VoicePipeline:
 
             # Synthesize this sentence
             t_tts = time.perf_counter()
-            audio_chunk = await self._tts.synthesize(sentence)
+            audio_chunk = await self._synthesize(session, sentence)
             tts_ms = (time.perf_counter() - t_tts) * 1000
 
             if audio_chunk:
@@ -444,13 +288,6 @@ class VoicePipeline:
                     session.title = f"Shift {session_id[:6].upper()}"
                 
         task = asyncio.create_task(self._storage.save_history(session_id, session.history, session.title, user_id=user_id))
-        # Action plan and commitment sync
-        task_plan = asyncio.create_task(
-            self._update_action_plan_background(
-                user_text, full_response.strip(), session.history, session, on_meta=on_meta, user_id=user_id or "default", session_id=session_id
-            )
-        )
-        task_plan.add_done_callback(_bg_task_done)
 
         # Frugal insights update: only run once every 6 turns to conserve TPM/RPM
         if len(session.history) >= 4 and len(session.history) % 6 == 0:
@@ -491,12 +328,12 @@ class VoicePipeline:
         full_response = ""
         first_audio = True
 
-        async for sentence in self._llm.stream_sentences(messages):
+        async for sentence in self._respond(messages, user_text, session, user_id, on_meta):
             if first_audio:
                 metrics.llm_first_token_ms = (time.perf_counter() - t_start) * 1000
 
             t_tts = time.perf_counter()
-            audio_chunk = await self._tts.synthesize(sentence)
+            audio_chunk = await self._synthesize(session, sentence)
             tts_ms = (time.perf_counter() - t_tts) * 1000
 
             if audio_chunk:
@@ -530,13 +367,6 @@ class VoicePipeline:
                     session.title = f"Shift {session_id[:6].upper()}"
                 
         task = asyncio.create_task(self._storage.save_history(session_id, session.history, session.title, user_id=user_id))
-        # Action plan and commitment sync
-        task_plan = asyncio.create_task(
-            self._update_action_plan_background(
-                user_text, full_response.strip(), session.history, session, on_meta=on_meta, user_id=user_id or "default", session_id=session_id
-            )
-        )
-        task_plan.add_done_callback(_bg_task_done)
 
         # Frugal insights update: only run once every 6 turns to conserve TPM/RPM
         if len(session.history) >= 4 and len(session.history) % 6 == 0:

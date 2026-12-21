@@ -39,6 +39,38 @@ YESTERDAY_TOKENS = {
     "ನಿನ್ನೆ", "ನಿನ್ನೆ ಬೆಳಿಗ್ಗೆ", "ನಿನ್ನೆ ಸಂಜೆ"
 }
 
+DAY_AFTER_TOMORROW_TOKENS = {"day after tomorrow", "naadiddu", "naadidu", "ನಾಡಿದ್ದು", "parson", "परसों"}
+
+# Weekday names -> Python weekday (Mon=0). English, Hindi (Latin/Devanagari), Kannada (Latin/script)
+WEEKDAY_TOKENS = {
+    0: ["monday", "somvar", "somwar", "somavara", "सोमवार", "ಸೋಮವಾರ"],
+    1: ["tuesday", "mangalvar", "mangalwar", "mangalavara", "मंगलवार", "ಮಂಗಳವಾರ"],
+    2: ["wednesday", "budhvar", "budhwar", "budhavara", "बुधवार", "ಬುಧವಾರ"],
+    3: ["thursday", "guruvar", "guruwar", "guruvara", "brihaspativar", "गुरुवार", "ಗುರುವಾರ"],
+    4: ["friday", "shukravar", "shukrawar", "shukravara", "शुक्रवार", "ಶುಕ್ರವಾರ"],
+    5: ["saturday", "shanivar", "shaniwar", "shanivara", "शनिवार", "ಶನಿವಾರ"],
+    6: ["sunday", "ravivar", "raviwar", "ravivara", "bhanuvara", "रविवार", "ಭಾನುವಾರ"],
+}
+
+
+def _relative_day_offset(text: str, reference_now: datetime) -> Optional[int]:
+    """Day offsets the today/tomorrow tokens can't express: day after tomorrow, in N days, weekdays."""
+    if any(t in text for t in DAY_AFTER_TOMORROW_TOKENS):
+        return 2
+
+    m = re.search(r"\bin (\d{1,2}) days?\b", text)
+    if m:
+        return int(m.group(1))
+
+    for weekday, names in WEEKDAY_TOKENS.items():
+        if any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text) for n in names):
+            offset = (weekday - reference_now.weekday()) % 7
+            if offset == 0 and re.search(r"\bnext\b", text):
+                offset = 7
+            return offset
+    return None
+
+
 # Hindi "kal" disambiguation helpers
 HINDI_PAST_MARKERS = [
     r"\btha\b", r"\bthi\b", r"\bthe\b", r"\bkiya\b", r"\bgaya\b", r"\bgayi\b",
@@ -167,8 +199,12 @@ def resolve_due_date(
     day_offset = None
     is_ambiguous = False
 
+    relative = _relative_day_offset(raw_clean, reference_now)
+    if relative is not None:
+        day_offset = relative
+
     # Check Hindi "kal" / "कल"
-    if "kal" in raw_clean or "कल" in raw_clean:
+    elif "kal" in raw_clean or "कल" in raw_clean:
         direction, amb = disambiguate_hindi_kal(raw_clean, sentence_clean)
         if direction == "yesterday":
             day_offset = -1
@@ -198,7 +234,10 @@ def resolve_due_date(
 
     # If day offset not explicitly stated in raw, check if sentence mentions today/tomorrow
     if day_offset is None:
-        if any(t in sentence_clean for t in TOMORROW_TOKENS) or "tomorrow" in sentence_clean:
+        relative = _relative_day_offset(sentence_clean, reference_now)
+        if relative is not None:
+            day_offset = relative
+        elif any(t in sentence_clean for t in TOMORROW_TOKENS) or "tomorrow" in sentence_clean:
             day_offset = 1
         elif any(t in sentence_clean for t in TODAY_TOKENS) or "today" in sentence_clean:
             day_offset = 0

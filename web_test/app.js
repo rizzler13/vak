@@ -14,6 +14,29 @@ const API_URL = window.VAK_API_URL || (window.location.origin && window.location
     : 'http://localhost:8000');
 const WS_URL = API_URL.replace(/^http/, 'ws');
 
+// Firebase ID token for the signed-in user ('' for local guest / signed out)
+async function getAuthToken() {
+    if (currentAuthUser && typeof currentAuthUser.getIdToken === 'function') {
+        try { return await currentAuthUser.getIdToken(); } catch (e) { console.warn('getIdToken failed', e); }
+    }
+    return '';
+}
+
+// Attach the ID token to every backend call; the server takes the user id from it
+const _nativeFetch = window.fetch.bind(window);
+window.fetch = async (input, init = {}) => {
+    const url = typeof input === 'string' ? input : input.url;
+    if (url.startsWith(API_URL)) {
+        const token = await getAuthToken();
+        if (token) {
+            const headers = new Headers(init.headers || (typeof input === 'string' ? undefined : input.headers));
+            if (!headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+            init = { ...init, headers };
+        }
+    }
+    return _nativeFetch(input, init);
+};
+
 // ── Firebase Configuration & Auth Gateway ──
 const IS_PRODUCTION_BUILD = false; // Gated at build time; set to true in production bundle
 const isLocalHost = Boolean(
@@ -38,6 +61,7 @@ function handleAuthStateChange(user) {
         localStorage.removeItem('vak_local_guest');
         currentAuthUser = user;
         updateAuthUI(user);
+        refreshGoogleStatus();
         if (pendingPostAuthAction) {
             const action = pendingPostAuthAction;
             pendingPostAuthAction = null;
@@ -57,6 +81,7 @@ function handleAuthStateChange(user) {
             currentAuthUser = null;
             updateAuthUI(null);
         }
+        refreshGoogleStatus();
     }
 }
 
@@ -644,7 +669,7 @@ function updateClock() {
 setInterval(updateClock, 1000);
 updateClock();
 
-function connectWS() {
+async function connectWS() {
     // Retrieve or generate a persistent session ID
     let sessionId = localStorage.getItem('vak_session_id');
     if (!sessionId) {
@@ -654,7 +679,14 @@ function connectWS() {
     currentSessionId = sessionId;
 
     const uidParam = currentAuthUser ? encodeURIComponent(currentAuthUser.uid) : 'anonymous';
-    ws = new WebSocket(`${WS_URL}/ws/voice?session_id=${sessionId}&uid=${uidParam}`);
+    const token = await getAuthToken();
+    if (!token && !isLocalHost) {
+        // The server only accepts signed-in sockets; try again once auth settles
+        setTimeout(connectWS, 3000);
+        return;
+    }
+    const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+    ws = new WebSocket(`${WS_URL}/ws/voice?session_id=${sessionId}&uid=${uidParam}${tokenParam}`);
 
     ws.onopen = () => {
         if (wsDot) wsDot.className = 'w-2.5 h-2.5 rounded-full bg-status-green pulse-ring relative';
@@ -1806,6 +1838,60 @@ function renderTimeline(commitments) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// GOOGLE CONNECTION (Calendar + Gmail drafts)
+// ─────────────────────────────────────────────────────────────
+
+let googleStatus = { configured: false, connected: false, email: null };
+
+async function refreshGoogleStatus() {
+    const btn = document.getElementById('google-connect-btn');
+    if (!btn) return;
+    if (!currentAuthUser) { btn.classList.add('hidden'); return; }
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/google/status?uid=${encodeURIComponent(currentAuthUser.uid)}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        googleStatus = await resp.json();
+    } catch (e) {
+        console.warn('Google status check failed:', e);
+        btn.classList.add('hidden');
+        return;
+    }
+    btn.classList.toggle('hidden', !googleStatus.configured);
+    document.getElementById('google-connect-label').textContent = googleStatus.connected
+        ? `GOOGLE: ${googleStatus.email || 'CONNECTED'}`
+        : 'CONNECT GOOGLE';
+    document.getElementById('google-connect-dot').className =
+        `w-1.5 h-1.5 rounded-full ${googleStatus.connected ? 'bg-status-green' : 'bg-white/30'}`;
+}
+
+async function toggleGoogleConnection() {
+    const uid = encodeURIComponent(getCurrentUserId());
+    if (googleStatus.connected) {
+        if (!confirm('Disconnect Google? Vāk will stop reading your calendar and email.')) return;
+        await fetch(`${API_URL}/api/v1/google?uid=${uid}`, { method: 'DELETE' });
+        return refreshGoogleStatus();
+    }
+    try {
+        const resp = await fetch(`${API_URL}/api/v1/google/auth_url?uid=${uid}`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        window.location.href = (await resp.json()).url;
+    } catch (e) {
+        alert('Could not start Google sign-in: ' + e.message);
+    }
+}
+
+// Back from Google's consent screen: drop the ?google= flag from the URL
+(function handleGoogleRedirect() {
+    const params = new URLSearchParams(window.location.search);
+    const result = params.get('google');
+    if (!result) return;
+    params.delete('google');
+    const query = params.toString();
+    history.replaceState(null, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+    if (result === 'error') alert('Google connection failed. Please try again.');
+})();
+
+// ─────────────────────────────────────────────────────────────
 // EXPORT COMMITMENTS AS RFC 5545 .ICS FILE (§5)
 // ─────────────────────────────────────────────────────────────
 
@@ -2424,6 +2510,7 @@ window.fetchAndRenderCommitments = fetchAndRenderCommitments;
 window.refreshCommitments = refreshCommitments;
 window.markCommitmentDone = markCommitmentDone;
 window.exportCommitmentsICS = exportCommitmentsICS;
+window.toggleGoogleConnection = toggleGoogleConnection;
 window.filterCommitments = filterCommitments;
 window.openTimeSetter = openTimeSetter;
 window.closeTimeSetterModal = closeTimeSetterModal;
