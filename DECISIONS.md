@@ -235,3 +235,17 @@ This document records architectural decisions, assumptions, and rationale during
   - **Data**: Turso via a libsql embedded replica (`storage/db.py`). Render disks are wiped on restart, so commitments, sessions, insights and reports all live in one SQLite schema synced to Turso. Local dev without Turso keys uses a plain SQLite file. S3/boto3 removed.
   - **Timezone**: voice-created tasks resolve "tomorrow"/"naale"/"kal" with `temporal.resolve_due_date` in `USER_TIMEZONE` (default Asia/Kolkata), since the container runs in UTC.
   - Rejected: Hugging Face Docker Spaces (now need PRO), Oracle Always Free (card rejected), Koyeb/Fly/Northflank (card required), HF Storage Buckets for SQLite (network filesystem, unsafe for SQLite locking).
+
+---
+
+## 015. Agent Loop, Per-user Google, Verified Identity
+
+- **Context**: Vāk should act, not just talk: read the calendar, schedule blocks, triage email and draft replies. The previous voice path ran a background "action plan" extraction that invented tasks, skipped the confirm read-back and pinned times to the server date. The server also trusted any `uid` sent by the client.
+- **Decision**:
+  - **Agent loop** (`llm/agent.py`): each turn the LLM may call tools; code executes them; the final text is spoken. Tools take time expressions verbatim (`when: "naale 7am"`) and `temporal.resolve_due_date` computes timestamps (Decision 001 holds).
+  - **Confirm gate in code**: `confirm_commitments` refuses any commitment created during the current turn, so the user must hear the read-back and agree in a later message. Survives restarts (uses `created_at`, not memory).
+  - **Google, least privilege**: `calendar.events.readonly` + `calendar.app.created` (writes only to the Vāk calendar), `gmail.readonly` + `gmail.compose`. Google has no drafts-only scope, so "never send" is enforced by having no send tool. Email bodies are marked untrusted in tool results and the prompt.
+  - **Tokens**: refresh tokens Fernet-encrypted with a key derived from `APP_SECRET`, stored in `oauth_tokens`. Deleting user data revokes and removes them.
+  - **Identity**: Firebase ID tokens verified against Google's certs (PyJWT). In production an ASGI middleware requires a token on user-data routes and overwrites any `uid`/`user_id` in the query or JSON body with the verified uid. WebSocket takes `?token=`. Cron endpoints use `X-Cron-Secret`.
+  - **Free-tier LLM budget**: Groq free allows ~100 requests/day and 8K tokens/min per model. Tool turns try `gpt-oss-120b` → `gpt-oss-20b` → `qwen3.8-27b` (separate quotas; gpt-oss is most reliable at tool calls), then an optional Gemini key. Rate-limited models are skipped until their cooldown ends. Cerebras now requires payment; the OpenRouter key was invalid.
+  - Removed the background action-plan extraction (`agent_tools.py`).

@@ -6,6 +6,7 @@ across Cerebras, OpenRouter, and Groq with transparent fallback handling.
 """
 
 import json
+import re
 import logging
 import time
 from collections.abc import AsyncGenerator
@@ -14,6 +15,23 @@ from app.config import settings
 from app.llm.groq_client import GroqClient
 
 logger = logging.getLogger("vak.llm_router")
+
+
+# provider:model -> unix time before which it is skipped (rate limited / unpaid)
+_cooldown_until: dict[str, float] = {}
+
+
+def _note_failure(name: str, res) -> None:
+    """Skip a model for a while after 429 (rate limit) or 401/402 (bad key / no credit)."""
+    if res.status_code == 429:
+        wait = res.headers.get("retry-after")
+        m = re.search(r"try again in ([\d.]+)(m?s)", res.text)
+        seconds = float(wait) if wait and wait.replace(".", "").isdigit() else (
+            float(m.group(1)) / (1000 if m.group(2) == "ms" else 1) if m else 60
+        )
+        _cooldown_until[name] = time.time() + min(seconds, 3600)
+    elif res.status_code in (401, 402, 403):
+        _cooldown_until[name] = time.time() + 3600
 
 
 class LLMRouter:
@@ -131,6 +149,62 @@ class LLMRouter:
                 logger.warning(f"OpenRouter call failed: {e}. Falling back...")
 
         raise RuntimeError("No LLM client available to handle completions.")
+
+    async def complete_with_tools(self, messages: list[dict], tools: list[dict]) -> dict:
+        """
+        One non-streaming turn with tool calling. Returns
+        {"content": str, "tool_calls": [{"id", "name", "arguments"}]}.
+        Tries Groq (main, then fallback model), Cerebras, OpenRouter.
+        """
+        import httpx
+
+        def parse(message: dict) -> dict:
+            content = re.sub(r"(?s)<think>.*?</think>", "", message.get("content") or "").strip()
+            calls = [
+                {"id": c["id"], "name": c["function"]["name"], "arguments": c["function"].get("arguments") or "{}"}
+                for c in (message.get("tool_calls") or [])
+            ]
+            return {"content": content, "tool_calls": calls}
+
+        attempts = []
+        if settings.groq_api_key:
+            # Each Groq model has its own free quota; gpt-oss handles tool calls most reliably
+            for model in dict.fromkeys(settings.groq_tool_models.split(",") + [settings.groq_model]):
+                attempts.append(("groq", "https://api.groq.com/openai/v1/chat/completions",
+                                 settings.groq_api_key, model.strip()))
+        if settings.gemini_api_key:
+            attempts.append(("gemini", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                             settings.gemini_api_key, settings.gemini_model))
+        if settings.cerebras_api_key:
+            attempts.append(("cerebras", "https://api.cerebras.ai/v1/chat/completions",
+                             settings.cerebras_api_key, settings.cerebras_model))
+        if settings.openrouter_api_key:
+            attempts.append(("openrouter", "https://openrouter.ai/api/v1/chat/completions",
+                             settings.openrouter_api_key, settings.openrouter_model))
+
+        for provider, url, key, model in attempts:
+            name = f"{provider}:{model}"
+            if _cooldown_until.get(name, 0) > time.time():
+                continue
+            body = {"model": model, "messages": messages, "temperature": 0.3, "max_tokens": 1024}
+            if tools:
+                body["tools"] = tools
+                body["tool_choice"] = "auto"
+            try:
+                t_start = time.perf_counter()
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    res = await client.post(url, headers={"Authorization": f"Bearer {key}"}, json=body)
+                if res.status_code != 200:
+                    _note_failure(name, res)
+                    raise RuntimeError(f"HTTP {res.status_code}: {res.text[:300]}")
+                result = parse(res.json()["choices"][0]["message"])
+                logger.info(f"{name} tool turn: {(time.perf_counter() - t_start) * 1000:.0f}ms, "
+                            f"{len(result['tool_calls'])} tool call(s)")
+                return result
+            except Exception as e:
+                logger.warning(f"{name} tool turn failed: {e}. Falling back...")
+
+        raise RuntimeError("No LLM client available for tool calls.")
 
     async def stream_sentences(self, messages: list[dict]) -> AsyncGenerator[str, None]:
         """Stream complete sentences for voice loop pipelines."""

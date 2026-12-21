@@ -406,6 +406,10 @@
                         <svg class="w-3 h-3 text-electric-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                         <span>EXPORT .ICS CALENDAR</span>
                     </button>
+                    <button id="google-connect-btn" class="border border-white/20 text-white/70 hover:border-electric-blue hover:text-white px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-all flex items-center gap-1.5 bg-black/60 cursor-pointer hidden" onclick="toggleGoogleConnection()">
+                        <span id="google-connect-dot" class="w-1.5 h-1.5 rounded-full bg-white/30"></span>
+                        <span id="google-connect-label">CONNECT GOOGLE</span>
+                    </button>
                 </div>
             </div>
 
@@ -1162,10 +1166,10 @@
                                 <td class="p-3 text-white/40">Global</td>
                             </tr>
                             <tr class="hover:bg-white/[0.01]">
-                                <td class="p-3 font-bold text-white">Google Calendar (M4)</td>
-                                <td class="p-3 text-white/60">Capacity Scheduling</td>
-                                <td class="p-3 text-white/60">Free/Busy queries; writes to dedicated "Vāk" calendar</td>
-                                <td class="p-3 text-white/60">Calendar synchronization only</td>
+                                <td class="p-3 font-bold text-white">Google Calendar & Gmail (optional)</td>
+                                <td class="p-3 text-white/60">Scheduling & email drafts, only after you connect</td>
+                                <td class="p-3 text-white/60">Reads your events and email; writes only to a separate "Vāk" calendar and your Drafts. Never sends email.</td>
+                                <td class="p-3 text-white/60">Access tokens encrypted; deleted when you disconnect</td>
                                 <td class="p-3 text-white/40">Google Cloud</td>
                             </tr>
                         </tbody>

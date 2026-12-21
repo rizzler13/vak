@@ -16,13 +16,15 @@ from urllib.parse import urlparse
 
 import httpx
 from datetime import datetime, timedelta, timezone
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.auth import IdentityMiddleware, require_uid, resolve_uid
 from app.config import settings
+from app.integrations import google_oauth
 from app.llm.llm_router import LLMRouter
 from app.voice.stt import get_stt_engine
 from app.voice.tts import get_tts_engine
@@ -88,7 +90,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS — allow all local, staging, and CloudFront origins
+# Verified identity on user-data routes (inner), CORS outermost
+app.add_middleware(IdentityMiddleware)
+
+# CORS — allow all local and deployed origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins + ["null", "*"],
@@ -141,6 +146,45 @@ async def get_auth_config():
     }
 
 
+# ── Google (per-user Calendar + Gmail) ──
+
+@app.get("/api/v1/google/status")
+async def google_status(uid: str = Depends(require_uid)):
+    record = google_oauth.get_token_store().load(uid) if google_oauth.is_configured() else None
+    return {
+        "configured": google_oauth.is_configured(),
+        "connected": bool(record),
+        "email": (record or {}).get("email"),
+    }
+
+
+@app.get("/api/v1/google/auth_url")
+async def google_auth_url(uid: str = Depends(require_uid)):
+    if not google_oauth.is_configured():
+        return JSONResponse(status_code=503, content={"detail": "Google is not configured on the server"})
+    return {"url": google_oauth.auth_url(uid)}
+
+
+@app.get("/api/v1/google/callback")
+async def google_callback(state: str = "", code: str = "", error: str = ""):
+    uid = google_oauth.read_state(state)
+    if error or not code or not uid:
+        logger.warning(f"Google OAuth callback rejected (error={error or 'bad state/code'})")
+        return RedirectResponse(url="/test/?google=error")
+    try:
+        await google_oauth.exchange_code(uid, code)
+    except Exception as e:
+        logger.error(f"Google token exchange failed: {e}")
+        return RedirectResponse(url="/test/?google=error")
+    return RedirectResponse(url="/test/?google=connected")
+
+
+@app.delete("/api/v1/google")
+async def google_disconnect(uid: str = Depends(require_uid)):
+    await google_oauth.disconnect(uid)
+    return {"connected": False}
+
+
 # ── Data Sovereignty (DPDP Act 2023) ──
 
 @app.get("/user/export")
@@ -188,6 +232,11 @@ async def delete_user_data(uid: str):
         except Exception as e:
             logger.warning(f"Session history delete warning: {e}")
             session_deleted = False
+
+    try:
+        await google_oauth.disconnect(uid)
+    except Exception as e:
+        logger.warning(f"Google disconnect during purge failed: {e}")
 
     success = comm_deleted and session_deleted
     return {"status": "purged" if success else "partial", "uid": uid}
@@ -441,8 +490,12 @@ class NudgeTriggerRequest(BaseModel):
 
 
 @app.post("/api/v1/notifications/nudge")
-async def trigger_nudge_api(req: NudgeTriggerRequest):
+async def trigger_nudge_api(req: NudgeTriggerRequest, request: Request):
     """Evaluates and dispatches an event nudge or check-in to user channel."""
+    if settings.environment == "production" and (
+        not settings.cron_secret or request.headers.get("x-cron-secret") != settings.cron_secret
+    ):
+        return JSONResponse(status_code=401, content={"detail": "Bad cron secret"})
     store = get_commitment_store()
     comm = store.get_commitment(req.commitment_id)
     if not comm:
@@ -468,10 +521,16 @@ async def trigger_nudge_api(req: NudgeTriggerRequest):
 
 
 @app.post("/api/v1/telegram/webhook")
-async def telegram_webhook_api(payload: dict):
+async def telegram_webhook_api(payload: dict, request: Request):
     """
     Inbound webhook for Telegram voice notes, text messages, and inline callback queries (§4).
     """
+    # Telegram echoes the secret_token given to setWebhook in this header
+    if settings.environment == "production" and (
+        not settings.telegram_webhook_secret
+        or request.headers.get("x-telegram-bot-api-secret-token") != settings.telegram_webhook_secret
+    ):
+        return JSONResponse(status_code=401, content={"detail": "Bad webhook secret"})
     llm = pipeline._llm if pipeline else None
     stt = pipeline._stt if pipeline else None
 
@@ -984,7 +1043,9 @@ async def get_session_report(session_id: str, uid: str | None = None):
 
 # ── WebSocket Voice Endpoint ──
 @app.websocket("/ws/voice")
-async def voice_websocket(ws: WebSocket, session_id: str | None = None, uid: str | None = None):
+async def voice_websocket(
+    ws: WebSocket, session_id: str | None = None, uid: str | None = None, token: str | None = None
+):
     """
     Main voice WebSocket endpoint.
 
@@ -997,6 +1058,11 @@ async def voice_websocket(ws: WebSocket, session_id: str | None = None, uid: str
        followed by:         {"type": "done"}
     """
     await ws.accept()
+    uid = await resolve_uid(token, uid)
+    if settings.environment == "production" and not uid:
+        await ws.send_json({"type": "error", "message": "Sign in required"})
+        await ws.close(code=4401)
+        return
     if not session_id:
         session_id = str(uuid.uuid4())
     logger.info(f"WebSocket connected: session {session_id[:8]} (user: {uid or 'anonymous'})")
